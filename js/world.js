@@ -1,6 +1,6 @@
 // Builds each room's tile map from the castle data: walls, floors between cell rows (with a hole and stepping
 // platforms), door openings, ability gates, breakable walls, boss seals, decorations. Pure: tools/check.mjs uses it.
-import { CW, CH, ROOMS, DOORS, ROOM } from './data.js?v=4';
+import { CW, CH, ROOMS, DOORS, ROOM } from './data.js';
 
 // tiles
 // GRATE: iron bars (only mist passes) · DEEP: deep water (needs the snorkel; you swim in it)

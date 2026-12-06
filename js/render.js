@@ -1,11 +1,11 @@
 // All drawing: procedural gothic pixel art for rooms, the hero, enemies, bosses, effects and the HUD.
 // The canvas is scaled so that one unit = one game pixel; positions are rounded to whole pixels.
-import { TILE, CW, CH, AREAS, ITEMS, BOSSES, RELICS, ROOMS, ENEMIES, ROOM_GEAR } from './data.js?v=4';
-import { T } from './world.js?v=3';
-import { stats, expToNext, getRoom, subCost } from './game.js?v=9';
-import { L, t, getLang } from './i18n.js?v=7';
-import * as I from './items.js?v=3';
-import { hasSprite, drawFrame, animOf, frameIndex, SPRITES } from './sprites.js?v=4';
+import { TILE, CW, CH, AREAS, ITEMS, BOSSES, RELICS, ROOMS, ENEMIES, ROOM_GEAR } from './data.js';
+import { T } from './world.js';
+import { stats, expToNext, getRoom, subCost } from './game.js';
+import { L, t, getLang } from './i18n.js';
+import * as I from './items.js';
+import { hasSprite, drawFrame, animOf, frameIndex, SPRITES } from './sprites.js';
 
 export const VW = CW * TILE, VH = CH * TILE;
 let ctx = null;
@@ -478,7 +478,7 @@ function spriteMonster(S, e, B, tm) {
   if (e.st === 'dive' && A) { name = 'attack'; i = frameIndex({ ...A, loop: true }, tm); }
   if (e.st === 'swing' && A) { name = 'attack'; i = Math.min(A.n - 1, Math.floor((0.7 - Math.max(0, e.t)) / 0.7 * A.n)); }   // the armour knight's sword
   if (ai === 'jumper' && !e.onG) { if (has('jump')) { name = 'jump'; i = 0; } else if (name === 'walk') i = 1; }
-  if (ai === 'mimic') { if (e.st === 'disguise' && has('closed')) { name = 'closed'; i = 0; } else if (!e.onG && A) { name = 'attack'; i = Math.min(A.n - 1, Math.floor((e.vy + 300) / 600 * A.n)); } else if (has('idle')) { name = 'idle'; i = frameIndex(animOf(key, 'idle'), tm); } }
+  if (ai === 'mimic') { if (e.st === 'disguise' && has('closed')) { name = 'closed'; const C = animOf(key, 'closed'), k = Math.floor(tm * C.fps + e.hx) % 12; i = k < 9 ? 0 : k - 8 > 3 ? 0 : k - 8; } else if (!e.onG && A) { name = 'attack'; i = Math.min(A.n - 1, Math.floor((e.vy + 300) / 600 * A.n)); } else if (has('idle')) { name = 'idle'; i = frameIndex(animOf(key, 'idle'), tm); } }
   // the zombie climbs out of the ground
   if (e.kind === 'zombie') {
     const k = e.st === 'under' ? 0 : e.st === 'rise' ? 1 - Math.max(0, e.t) / 0.6 : 1;
@@ -640,12 +640,12 @@ function drawShots(S) {
       case 'fire': case 'orb': { const g = ctx.createRadialGradient(x, y, 1, x, y, r + 3); g.addColorStop(0, '#fff6c0'); g.addColorStop(0.5, '#ff8a20'); g.addColorStop(1, 'rgba(255,40,0,0)'); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r + 3, 0, 7); ctx.fill(); break; }
       case 'magic': { ctx.fillStyle = 'rgba(200,100,255,0.5)'; ctx.beginPath(); ctx.arc(x, y, r + 2, 0, 7); ctx.fill(); ctx.fillStyle = '#f0d0ff'; ctx.beginPath(); ctx.arc(x, y, r - 1, 0, 7); ctx.fill(); break; }
       case 'bone': ctx.save(); ctx.translate(x, y); ctx.rotate(s.t * 12); R(-5, -1, 10, 2, '#e8e0cc'); R(-6, -2, 2, 4, '#e8e0cc'); R(4, -2, 2, 4, '#e8e0cc'); ctx.restore(); break;
-      case 'rock': ctx.save(); ctx.translate(x, y); ctx.rotate(s.t * 6); R(-5, -5, 10, 10, '#b8ac90'); R(-5, -5, 10, 2, '#d8ccb0'); ctx.restore(); break;
+      case 'rock': drawRock(x, y, s.t); break;   // a tumbling chunk of bone and stone (was a plain square)
       case 'wave': { ctx.fillStyle = 'rgba(220,200,160,0.85)'; ctx.beginPath(); ctx.moveTo(s.x - 4, s.y + s.h); ctx.lineTo(x, s.y - 6 + Math.sin(s.t * 30) * 2); ctx.lineTo(s.x + s.w + 4, s.y + s.h); ctx.fill(); break; }
       case 'gear': ctx.save(); gearArt(x, y, r + 1, s.t * 10, '#b8a070'); ctx.restore(); break;
       case 'pillar': { const a = Math.min(1, s.life * 4); ctx.fillStyle = `rgba(200,180,255,${a})`; ctx.fillRect(s.x, s.y, s.w, s.h); ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.fillRect(s.x + 5, s.y, 6, s.h); break; }
       case 'beam': { const a = Math.min(1, s.life * 3); ctx.fillStyle = `rgba(255,30,60,${a * 0.7})`; ctx.fillRect(s.x, s.y - 3, s.w, s.h + 6); ctx.fillStyle = `rgba(255,220,230,${a})`; ctx.fillRect(s.x, s.y + 4, s.w, 6); break; }
-      case 'batshot': drawBat(S, x, y, 1.1, '#1a0a14', '#6a0e1c', S.time * 20 + s.wave); break;
+      case 'batshot': if (hasSprite('m_bat')) { const A = animOf('m_bat', 'idle'); ctx.save(); ctx.translate(x, y); ctx.scale(s.vx < 0 ? -1 : 1, 1); drawFrame(ctx, 'm_bat', 'idle', Math.floor(S.time * A.fps * 1.5 + s.wave) % A.n, 0, Math.round(A.h / 2), { wash: ['#6a0e1c', 0.35] }); ctx.restore(); } else drawBat(S, x, y, 1.1, '#1a0a14', '#6a0e1c', S.time * 20 + s.wave); break;   // the Count's bats
       case 'ice': { ctx.fillStyle = '#c8f0ff'; ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(s.vy, s.vx)); ctx.beginPath(); ctx.moveTo(6, 0); ctx.lineTo(-4, -3); ctx.lineTo(-4, 3); ctx.fill(); ctx.restore(); break; }
       case 'venom': case 'seed': { ctx.fillStyle = s.k === 'seed' ? '#8a5a2a' : '#7aff5a'; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); R(x - 1, y - 2, 2, 1, '#e8ffe0'); break; }
       case 'axe': ctx.save(); ctx.translate(x, y); ctx.rotate(s.t * 14); subIcon('axe'); ctx.restore(); break;
@@ -674,6 +674,18 @@ function drawFx(S) {
   ctx.globalAlpha = 1;
 }
 
+
+// a boulder thrown or shaken loose (the golem's rocks): an irregular 11 px chunk, outlined, lit from the top left,
+// tumbling (its jagged edge turns with it)
+function drawRock(x, y, t) {
+  const rot = Math.floor(t * 12) % 8 * Math.PI / 4;
+  for (let r = -5; r <= 5; r++) for (let c = -5; c <= 5; c++) {
+    const a = Math.atan2(r, c) - rot, rad = 4.2 + Math.sin(a * 3) * 0.7 + Math.cos(a * 5) * 0.4, d = Math.hypot(c, r);
+    if (d > rad + 1) continue;
+    const col = d > rad ? '#1a140e' : (c + r < -3 ? '#eadfc4' : c + r > 3 ? '#76664c' : (c * 7 + r * 3 + 40) % 9 === 0 ? '#988866' : '#b8a888');
+    R(x + c, y + r, 1, 1, col);
+  }
+}
 // ------------------------------------------------------------------ the expansion's art
 const QGLOW = { u: '#d8b878', set: '#4ad84a', r: '#ffe85a', m: '#7a8cff' };
 const metal = (q) => (q < 15 ? '#c8ccd8' : q < 30 ? '#e0e4ee' : q < 45 ? '#b8d0ff' : '#ffe8a0');

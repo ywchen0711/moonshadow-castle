@@ -143,3 +143,5 @@ button { font: inherit; cursor: pointer; }
 .credrow .creduse { color: #9a8aa8; }
 #title .credlink { position: absolute; left: max(10px, env(safe-area-inset-left)); bottom: max(8px, env(safe-area-inset-bottom)); min-width: 0; width: auto; padding: 4px 10px; font-size: 12px; opacity: 0.85; z-index: 1; box-shadow: none; }
 #cred h3.credh { margin: 12px 0 2px; color: #e8d090; font-size: 15px; }
+
+body.artwait #title .tmenu button { cursor: progress; opacity: .7; }

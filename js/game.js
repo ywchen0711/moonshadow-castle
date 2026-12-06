@@ -1,9 +1,9 @@
 // Moonshadow Castle game logic: player physics and abilities, combat, enemies, bosses, drops, levels, rooms.
 // No DOM here: main.js feeds input and reads S; tools/test.mjs drives it headless.
-import { TILE, CW, CH, AREAS, ROOM, ROOMS, RELICS, ENEMIES, BOSSES, ITEMS, SUB_SPOTS, LEVEL_EXP, ROOM_GEAR } from './data.js?v=4';
-import { T, buildRoom, roomAt } from './world.js?v=3';
-import * as I from './items.js?v=3';
-import { DROPS } from './drops.js?v=1';
+import { TILE, CW, CH, AREAS, ROOM, ROOMS, RELICS, ENEMIES, BOSSES, ITEMS, SUB_SPOTS, LEVEL_EXP, ROOM_GEAR } from './data.js';
+import { T, buildRoom, roomAt } from './world.js';
+import * as I from './items.js';
+import { DROPS } from './drops.js';
 
 export const PH = { G: 900, JUMP: 335, DJUMP: 300, WALK: 112, FALL: 400, SLIDE: 230, DASH: 210, BAT: 125, MIST: 80, SWIM: 170, W: 10, H: 28, HC: 14 };
 const roomCache = {};

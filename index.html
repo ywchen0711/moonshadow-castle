@@ -7,7 +7,28 @@
 <meta name="theme-color" content="#0a0612">
 <title>月影城 Moonshadow Castle</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=10">
+<!-- stamp:begin (tools/stamp.mjs writes this block; do not edit by hand) -->
+<link rel="stylesheet" href="style.css?v=44bc829d80">
+<script type="importmap">{"imports":{"./js/audio.js":"./js/audio.js?v=2a1e24feaa","./js/castle.js":"./js/castle.js?v=f49f88cff7","./js/credits.js":"./js/credits.js?v=b0935989c6","./js/data.js":"./js/data.js?v=30de5ab896","./js/drops.js":"./js/drops.js?v=8c322e1e83","./js/game.js":"./js/game.js?v=d7d252a2b6","./js/i18n.js":"./js/i18n.js?v=5cf4606f86","./js/items.js":"./js/items.js?v=4ffeb6ce31","./js/main.js":"./js/main.js?v=9c273ac79d","./js/monsters.js":"./js/monsters.js?v=e8f9df9821","./js/render.js":"./js/render.js?v=aa9cd8d8b3","./js/spritedata.js":"./js/spritedata.js?v=0bb22e6a27","./js/sprites.js":"./js/sprites.js?v=cdbefcdc9c","./js/world.js":"./js/world.js?v=0784664d29"}}</script>
+<script>
+// shown only if the code fails to load (window.__booted is set by js/main.js once it runs)
+(function () {
+  function fail(why) {
+    if (window.__booted || document.getElementById('bootfail')) return;
+    var d = document.createElement('div'); d.id = 'bootfail';
+    d.style.cssText = 'position:fixed;inset:0;z-index:99;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:#0a0612;color:#f0e8ff;font:16px sans-serif;text-align:center;padding:16px';
+    d.innerHTML = '<div>載入失敗，可能是瀏覽器還留著舊版的檔案。<br>Loading failed (an old cached copy?).</div><button style="font:inherit;padding:8px 18px;border-radius:6px;border:2px solid #d8b060;background:#2a1a40;color:#f0e8ff">重新載入 Reload</button><div style="font-size:12px;opacity:.6"></div>';
+    d.querySelector('div:last-child').textContent = String(why || '').slice(0, 160);
+    d.querySelector('button').onclick = function () { location.reload(); };
+    (document.body || document.documentElement).appendChild(d);
+  }
+  // only the game's own files count (not the lobby's hub.js or save.js, nor images: sheets retry and report themselves)
+  addEventListener('error', function (e) { var t = e.target, src = t && (t.src || t.href); if (window.__booted) return; if (src && src.indexOf('/js/') < 0 && src.indexOf('style.css') < 0) return; if (t && t.tagName === 'IMG') return; fail(e.message || src || 'error'); }, true);
+  addEventListener('unhandledrejection', function (e) { if (!window.__booted) fail(e.reason && e.reason.message); });
+})();
+</script>
+<script type="module" src="./js/main.js?v=9c273ac79d"></script>
+<!-- stamp:end -->
 </head>
 <body>
 <div id="app">
@@ -24,7 +45,7 @@
       <div class="row"><button id="bZh" class="small">中文</button><button id="bEn" class="small">English</button></div>
     </div>
     <button id="bCred" class="credlink" data-t="credits"></button>
-    <div class="ver">v2.4</div>
+    <div class="ver">v2.5</div>
   </div>
 
   <div id="how" class="screen panel hidden">
@@ -103,7 +124,6 @@
     <div id="topBtns"><button data-k="map" class="tt">🗺</button><button data-k="menu" class="tt">☰</button></div>
   </div>
 </div>
-<script type="module" src="js/main.js?v=15"></script>
 <script src="/hub.js" data-pos="top-left"></script>
 </body>
 </html>

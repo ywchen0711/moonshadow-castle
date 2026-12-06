@@ -27,7 +27,7 @@ await sleep(1500);
 await p.addStyleTag({ content: '#areaName,#toasts{display:none!important}' });
 // the sheet: every species at 3x, normal and elite (the elite drawn bigger and red, as in the game)
 const sheet = await p.evaluate(async () => {
-  const { ENEMIES, BOSSES } = await import('./js/data.js?v=4'); const R = await import('./js/render.js?v=10');
+  const { ENEMIES, BOSSES } = await import('./js/data.js'); const R = await import('./js/render.js');
   const ids = Object.keys(ENEMIES).filter((k) => !BOSSES[k]);
   const cols = 6, CW = 240, CH = 150, c = document.createElement('canvas'); c.width = cols * CW; c.height = Math.ceil(ids.length / cols) * CH;
   const x = c.getContext('2d'); x.fillStyle = '#100c1a'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingEnabled = false;
@@ -49,7 +49,7 @@ writeFileSync(join(ROOT, `shots/monsters_${tag}.png`), Buffer.from(sheet, 'base6
 await p.evaluate(() => { const m = window.__msc; m.startNew(); document.querySelector('#dialog').classList.add('hidden'); m.begin(); window.__freeze = true; });
 for (const area of areas) {
   const ok = await p.evaluate(async (area) => {
-    const m = window.__msc, S = m.S, { ROOMS } = await import('./js/data.js?v=4');
+    const m = window.__msc, S = m.S, { ROOMS } = await import('./js/data.js');
     const rooms = ROOMS.filter((r) => r.area === area && !r.boss && !r.special && !r.id.startsWith('R:'));
     let best = null, n = -1;
     for (const r of rooms.slice(0, 12)) { m.G.loadRoom(S, r.id, null); const c = S.ents.length; if (c > n) { n = c; best = r.id; } }

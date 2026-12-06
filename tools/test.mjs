@@ -1,9 +1,9 @@
 // Headless tests of the real game logic: physics against the reachability assumptions, gates, combat, items, saves.
-import { TILE, CW, CH, ROOMS, ITEMS, BOSSES, ENEMIES, AREAS } from '../js/data.js?v=4';
-import { T } from '../js/world.js?v=3';
-import * as G from '../js/game.js?v=9';
-import * as I from '../js/items.js?v=3';
-import { DROPS } from '../js/drops.js?v=1';
+import { TILE, CW, CH, ROOMS, ITEMS, BOSSES, ENEMIES, AREAS } from '../js/data.js';
+import { T } from '../js/world.js';
+import * as G from '../js/game.js';
+import * as I from '../js/items.js';
+import { DROPS } from '../js/drops.js';
 
 let fail = 0;
 const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fail++; };

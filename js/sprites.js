@@ -1,16 +1,20 @@
 // Boss sprite sheets from the open art packs (built by tools/build_sprites.py into assets/sprites and js/spritedata.js;
 // credits in assets/art/CREDITS.md): loading, picking animation frames, and drawing a frame at a whole-pixel scale,
 // optionally washed with a colour (the white hit flash, the red of a boss's second phase). Adapted from Moonshadow Castle II.
-import { SPRITES } from './spritedata.js?v=4';
+import { SPRITES } from './spritedata.js';
 
 const imgs = {};
 export const hasSprite = (key) => !!(key && imgs[key]);
+// every sheet once; a sheet that fails is tried again once, then reported (its monster falls back to its code drawing)
+let loading = null;
 export function loadSprites() {
   if (typeof Image === 'undefined') return Promise.resolve();
-  return Promise.all(Object.entries(SPRITES).map(([k, s]) => new Promise((res) => {
-    const im = new Image(); im.onload = () => { imgs[k] = im; res(); }; im.onerror = () => res(); im.src = s.src;
-  })));
+  return loading || (loading = Promise.all(Object.entries(SPRITES).map(([k, s]) => new Promise((res) => {
+    const get = (src, again) => { const im = new Image(); im.onload = () => { imgs[k] = im; res(); }; im.onerror = () => { if (again) get(src + (src.includes('?') ? '&' : '?') + 'retry=' + Date.now(), false); else { console.error('sprite sheet failed to load:', s.src); res(); } }; im.src = src; };
+    get(s.src, true);
+  }))));
 }
+export const spritesLoaded = () => Object.keys(imgs).length;
 // the animation to use: the wanted one, or the closest the sheet has
 const FALLBACK = { walk: ['idle'], idle: ['walk'], attack: ['idle', 'walk'], attack2: ['attack', 'idle', 'walk'], hurt: ['idle', 'walk'], death: [], jump: ['walk', 'idle'], vanish: ['idle'] };
 export function anim(key, want) {

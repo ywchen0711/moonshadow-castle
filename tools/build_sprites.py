@@ -9,7 +9,7 @@ Adapted from Moonshadow Castle II's tools/build_sprites.py.
     python tools/build_sprites.py            build
     python tools/build_sprites.py preview    also write shots/sprites_preview.png (every animation, 2x)
 """
-import colorsys, json, os, statistics, sys
+import colorsys, hashlib, json, os, statistics, sys
 from PIL import Image, ImageDraw
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -201,12 +201,12 @@ SPRITES.update(MONSTERS)
 import draw_monsters as DM
 FLYERS = {'bat', 'imp', 'bigbat', 'book', 'medusa', 'gargoyle', 'harpy', 'owl', 'angel', 'jelly', 'wraith'}
 HIT = {'frogman': 1, 'imp': 2, 'knight': 2, 'axeknight': 2, 'iceknight': 2, 'gladiator': 1, 'clockman': 2, 'magmagolem': 2, 'goldgolem': 2, 'plant': 1, 'angel': 2, 'skullpile': 1, 'werewolf': 1, 'demon': 1, 'mimic': 2}
-FPS = {'idle': 7, 'walk': 9, 'attack': 9, 'closed': 1, 'jump': 1, 'hang': 1}
+FPS = {'idle': 7, 'walk': 9, 'attack': 9, 'closed': 2, 'jump': 1, 'hang': 1}
 for kind, (w, h, mats, anims, fn) in DM.SHEETS.items():
     A_ = {}
     for r, (name, n) in enumerate(anims.items()):
         fps = FPS.get(name, 8) * (2 if kind in ('bat', 'bigbat', 'book', 'gargoyle', 'harpy', 'owl', 'imp') and name == 'idle' else 1)
-        A_[name] = A(f'handdrawn/{kind}.png', w, h, n, fps, row=r, loop=name not in ('attack', 'jump', 'closed', 'hang'), hit=HIT.get(kind) if name == 'attack' else None)
+        A_[name] = A(f'handdrawn/{kind}.png', w, h, n, fps, row=r, loop=name not in ('attack', 'jump', 'hang'), hit=HIT.get(kind) if name == 'attack' else None)
     SPRITES['m_' + kind] = dict(float=kind in FLYERS, col=[], anims=A_)
 FACE_LEFT = {k for k, s in SPRITES.items() if s.get('left')}
 
@@ -277,7 +277,8 @@ def build(preview=False):
             meta[name]['y'] = y; y += cells[0].height
         out.save(os.path.join(OUT, key + '.png'), optimize=True)
         first = meta.get('idle') or meta.get('walk') or next(iter(meta.values()))
-        data[key] = dict(src=f'assets/sprites/{key}.png', float=bool(S.get('float')), left=key in FACE_LEFT, body=[first['w'], first['h']], anims=meta)
+        h = hashlib.sha1(open(os.path.join(OUT, key + '.png'), 'rb').read()).hexdigest()[:10]   # the URL changes with the art: never a stale cached sheet
+        data[key] = dict(src=f'assets/sprites/{key}.png?h={h}', float=bool(S.get('float')), left=key in FACE_LEFT, body=[first['w'], first['h']], anims=meta)
         rows_all.append((key, rows))
         print(f'{key:13s} {W}x{H}  body {first["w"]}x{first["h"]}  ' + ' '.join(f'{n}:{m["n"]}' for n, m in meta.items()))
     js = ('// Built by tools/build_sprites.py from the art packs in assets/art (see assets/art/CREDITS.md). Do not edit.\n'

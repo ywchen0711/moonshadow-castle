@@ -28,7 +28,7 @@ const kinds = await p.evaluate(async () => {
   const m = window.__msc; m.startNew();
   document.querySelector('#dialog').classList.add('hidden'); m.begin(); window.__freeze = true;
   const st = document.createElement('style'); st.textContent = '#areaName,#toasts{display:none!important}'; document.head.appendChild(st);
-  const { BOSSES, ROOMS } = await import('./js/data.js?v=4');
+  const { BOSSES, ROOMS } = await import('./js/data.js');
   window.__bossRoom = (k) => ROOMS.find((r) => r.boss === k && !r.id.startsWith('R:')) || ROOMS.find((r) => r.boss === k);
   return Object.keys(BOSSES);
 });

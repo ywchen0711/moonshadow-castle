@@ -1,8 +1,8 @@
 // What each monster drops, fixed per species so the gallery can list it:
 // n  — normal drop (a potion for its level)        r  — rare drop (a rare item of one base)
 // en — elite form's normal drop (a gem of its kind) er — elite form's rare drop (one unique, different for every species)
-import { AREAS, ENEMIES, BOSSES } from './data.js?v=4';
-import * as I from './items.js?v=3';
+import { AREAS, ENEMIES, BOSSES } from './data.js';
+import * as I from './items.js';
 
 export const RATES = { n: 0.06, r: 0.02, en: 0.5, er: 0.12 };
 const hash = (s) => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };

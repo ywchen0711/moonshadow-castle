@@ -376,7 +376,14 @@ def draw_mimic(P, anim, i, n):
     P.rect(x - 8, y - 8, 16, 8, 'w'); P.rect(x - 8, y - 8, 16, 1, 'g'); P.rect(x - 8, y - 1, 16, 1, 'g')
     P.rect(x - 6, y - 8, 1, 8, 'g'); P.rect(x + 5, y - 8, 1, 8, 'g')
     if anim == 'closed':
-        P.rect(x - 8, y - 13, 16, 5, 'w'); P.rect(x - 8, y - 13, 16, 1, 'g'); P.rect(x - 8, y - 9, 16, 1, 'g'); P.rect(x - 1, y - 10, 2, 3, 'k')
+        lift = 1 if i == 2 else 0
+        P.poly([(x - 8, y - 9 - lift), (x + 8, y - 9 - lift), (x + 8, y - 13 - lift), (x + 6, y - 15 - lift), (x - 6, y - 15 - lift), (x - 8, y - 13 - lift)], 'w')   # domed lid
+        P.rect(x - 8, y - 10 - lift, 16, 1, 'g'); P.rect(x - 6, y - 15 - lift, 1, 6, 'g'); P.rect(x + 5, y - 15 - lift, 1, 6, 'g')
+        P.line(x - 7, y - 12 - lift, x + 7, y - 12 - lift, 1, 'k')
+        for k in range(3): P.line(x - 7, y - 6 + k * 2, x + 7, y - 6 + k * 2, 1, 'k')                       # planks
+        P.rect(x - 2, y - 10 - lift, 4, 4, 'g'); P.put(x, y - 8 - lift, 'k')                                # lock
+        if i == 2: P.rect(x - 6, y - 9, 12, 1, 'm'); P.put(x - 3, y - 9, 't'); P.put(x + 2, y - 9, 't')        # a crack of a maw, teeth
+        if i == 3: P.put(x, y - 8, 'e')                                                                        # an eye in the keyhole
         return
     lid = [5, 8, 11, 7][i % 4] if anim == 'attack' else [4, 6][i % 2]
     P.poly([(x - 8, y - 9), (x + 8, y - 9 - lid), (x + 8, y - 14 - lid), (x - 8, y - 14)], 'w')   # lid, hinged at the back
@@ -436,8 +443,8 @@ def draw_bat_mats(): return {'w': '#7a1a2a', 'b': '#4a0a16', 'f': '#5a1020', 'e'
 def draw_book3(P, anim, i, n):
     """a flying grimoire: two covers that flap open and shut, the pages and a glowing sigil between them"""
     cx, cy = P.w // 2, P.h // 2 + 2
-    th = (0.5 + 0.5 * S(i / n * 2 * math.pi + math.pi)) * 1.25 + 0.12   # 0.12 (shut) .. 1.37 rad (wide open)
-    L, half = 11, 5
+    th = 0.3 + (0.5 + 0.5 * S(i / n * 2 * math.pi + math.pi)) * 0.65   # 0.3 (spread flat) .. 0.95 rad (pages up): always open, never a sliver
+    L, half = 12, 6
     w = L * math.cos(th); lift = L * S(th) * 0.75
     for d in (-1, 1):
         P.poly([(cx, cy - half), (cx, cy + half), (cx + d * w, cy + half - lift), (cx + d * w, cy - half - lift)], 'c')
@@ -543,9 +550,14 @@ def draw_imp3(P, anim, i, n):
 def draw_bat3(P, anim, i, n):
     """a small cave bat: spread wings with finger bones that flap, ears, glowing eyes; folded when it hangs"""
     cx, cy = P.w // 2, P.h // 2 + 1
-    if anim == 'hang':
-        P.poly([(cx - 3, cy - 4), (cx - 4, cy + 4), (cx, cy + 6), (cx + 4, cy + 4), (cx + 3, cy - 4)], 'w'); P.ell(cx, cy, 2.5, 4, 'f')
-        P.put(cx - 1, cy + 3, 'e'); P.put(cx + 1, cy + 3, 'e'); P.line(cx - 1, cy - 5, cx + 1, cy - 5, 1, 'b'); return
+    if anim == 'hang':   # upside down: the feet at the top, the head at the bottom
+        top = 1
+        P.line(cx - 1, top, cx - 1, top + 2, 1, 'b'); P.line(cx + 1, top, cx + 1, top + 2, 1, 'b')       # feet on the ceiling
+        P.poly([(cx - 4, top + 3), (cx + 4, top + 3), (cx + 5, top + 8), (cx + 3, top + 12), (cx, top + 13), (cx - 3, top + 12), (cx - 5, top + 8)], 'w')   # wrapped wings
+        P.line(cx - 4, top + 4, cx - 3, top + 11, 1, 'b'); P.line(cx + 4, top + 4, cx + 3, top + 11, 1, 'b')
+        P.ell(cx, top + 9, 2.5, 3, 'f')                                                                   # the face peeking out
+        P.put(cx - 2, top + 13, 'f'); P.put(cx + 2, top + 13, 'f'); P.put(cx - 2, top + 14, 'f'); P.put(cx + 2, top + 14, 'f')   # ears (down)
+        P.put(cx - 1, top + 10, 'e'); P.put(cx + 1, top + 10, 'e'); P.put(cx, top + 8, 't'); return
     f = S(i / n * 2 * math.pi)
     for d in (-1, 1):
         tip = (cx + d * 12, cy - 1 - f * 5); elbow = (cx + d * 6, cy - 3 - f * 4)
@@ -697,12 +709,12 @@ SHEETS = {
     'angel': (28, 32, {'w': '#f4f4ff', 'b': '#b8b8d8', 'r': '#e0d8ec', 'g': ('#ffd84a', 'glow'), 'k': '#f0d8c8', 'h': '#e8c860', 'e': '#3a3a8a', 'o': ('#fff8b0', 'glow')}, dict(idle=4, attack=3), draw_angel),
     'lizardman': (32, 34, {'s': '#3a7a4a', 'd': '#285a34', 'b': '#c8d890', 'c': '#e8e0c0', 'r': '#d84a2a', 'w': '#e0e4f0', 'h': '#8a6a3a', 'g': '#d8b040', 'm': '#1a2a1a', 'e': ('#ffe85a', 'glow')}, dict(walk=6, jump=1), draw_lizardman3),
     'jelly': (22, 28, {'b': ('#9a90ff', 'a70'), 'i': ('#c8c0ff', 'a45'), 'g': ('#fff6a0', 'glow'), 'r': ('#7a70e0', 'a85'), 't': ('#b8b0ff', 'a80 nool'), 'z': ('#ffffa0', 'glow'), 'h': ('#ffffff', 'glow')}, dict(idle=6), draw_jelly3),
-    'mimic': (24, 26, {'w': '#8a5a2a', 'g': '#e8c050', 'k': '#3a2410', 'm': '#4a0a14', 't': '#f8f4e8', 'q': '#e85a7a', 'e': ('#ffe85a', 'glow')}, dict(closed=1, idle=2, attack=4), draw_mimic),
+    'mimic': (24, 26, {'w': '#8a5a2a', 'g': '#e8c050', 'k': '#3a2410', 'm': '#4a0a14', 't': '#f8f4e8', 'q': '#e85a7a', 'e': ('#ffe85a', 'glow')}, dict(closed=4, idle=2, attack=4), draw_mimic),
     'frogman': (28, 24, {'s': '#4a8a3a', 'd': '#2e6a28', 'b': '#e0d070', 'y': '#c8b040', 'm': '#1a1008', 'q': '#e85a7a', 'k': '#1a1a1a', 'e': ('#ffe85a', 'glow')}, dict(idle=2, jump=1, attack=3), draw_frogman3),
     'skullpile': (18, 34, {'b': '#e8e0cc', 'k': '#2a1a14', 'e': ('#ff6a2a', 'glow'), 'o': ('#ffb040', 'glow'), 'd': '#6a5a4a'}, dict(idle=2, attack=2), draw_skullpile),
     'wraith': (22, 28, {'c': '#3a2a4a', 'h': '#2a1a3a', 'k': '#05030a', 'e': ('#b87aff', 'glow'), 's': '#8a8a9a', 'w': '#d8d8e8'}, dict(idle=4), draw_wraith),
     'imp': (24, 26, {'s': '#c8302a', 'd': '#8a1a18', 'l': '#e86a4a', 'w': '#5a1010', 'b': '#3a0808', 'h': '#e8d8b0', 'k': '#2a0a0a', 'm': '#2a0a0a', 't': '#f0f0f0', 'e': ('#ffe85a', 'glow'), 'o': ('#ff9a2a', 'glow'), 'y': ('#fff0a0', 'glow')}, dict(idle=4, attack=3), draw_imp3),
-    'bat': (28, 16, {'w': '#4a2a64', 'b': '#2a1440', 'f': '#3a2050', 'e': ('#ff4a3a', 'glow'), 't': ('#f0f0f0', 'glow')}, dict(idle=6, hang=1), draw_bat3),
+    'bat': (28, 18, {'w': '#4a2a64', 'b': '#2a1440', 'f': '#3a2050', 'e': ('#ff4a3a', 'glow'), 't': ('#f0f0f0', 'glow')}, dict(idle=6, hang=1), draw_bat3),
     'slime': (20, 16, {'b': ('#5ad84a', 'a80'), 'i': ('#9aff7a', 'a60'), 'c': ('#d8ffb0', 'glow'), 'h': ('#ffffff', 'glow'), 'e': '#0a2a0a', 'm': '#0a2a0a', 'r': ('#2a8a2a', 'a90')}, dict(idle=4, jump=3), draw_slime3),
     'demon': (30, 36, {'s': '#9a2020', 'd': '#6a1414', 'b': '#c84a2a', 'w': '#5a0a10', 'h': '#e8d8b0', 'k': '#2a0a0a', 'e': ('#ffe85a', 'glow'), 't': '#f0f0f0'}, dict(walk=6, attack=2), draw_demon),
 }

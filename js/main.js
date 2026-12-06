@@ -1,13 +1,18 @@
 // Moonshadow Castle: the loop, input (keyboard + touch), screens, dialogs, menus, shop, saving.
-import { AREAS, ITEMS, RELICS, SHOP, ROOM, ROOMS, BOSSES, ENEMIES, ROOM_GEAR } from './data.js?v=4';
-import * as G from './game.js?v=9';
-import * as I from './items.js?v=3';
-import { DROPS } from './drops.js?v=1';
-import { render, drawIcon, drawMap, drawSprite, VW, VH } from './render.js?v=10';
-import { t, L, STORY, getLang, setLang } from './i18n.js?v=7';
-import * as A from './audio.js?v=2';
-import { loadSprites } from './sprites.js?v=4';
-import { CREDIT_ART, CREDIT_MON, HANDDRAWN } from './credits.js?v=3';
+import { AREAS, ITEMS, RELICS, SHOP, ROOM, ROOMS, BOSSES, ENEMIES, ROOM_GEAR } from './data.js';
+import * as G from './game.js';
+import * as I from './items.js';
+import { DROPS } from './drops.js';
+import { render, drawIcon, drawMap, drawSprite, VW, VH } from './render.js';
+import { t, L, STORY, getLang, setLang } from './i18n.js';
+import * as A from './audio.js';
+import { loadSprites } from './sprites.js';
+window.__booted = true;   // the code loaded (the stamp guard in index.html stops waiting for it)
+// the sprite sheets: play starts only once they are in (or have failed), so no monster is ever drawn as a placeholder
+const art = loadSprites(); let artReady = false;
+art.then(() => { artReady = true; if (!$('#dex').classList.contains('hidden') || (mode === 'menu' && tab === 'dexT')) drawDex(); });
+const afterArt = (f) => (...a) => { if (artReady) return f(...a); document.body.classList.add('artwait'); art.then(() => { document.body.classList.remove('artwait'); f(...a); }); };
+import { CREDIT_ART, CREDIT_MON, HANDDRAWN } from './credits.js';
 G.setLangFn(getLang);
 
 const $ = (s) => document.querySelector(s);
@@ -226,10 +231,10 @@ function showTitle() {
   hubBtn(true);
   A.music('title');
 }
-$('#bNew').onclick = () => { A.unlock(); if (loadSave()) $('#confirm').classList.remove('hidden'); else startNew(); };
-$('#bYes').onclick = () => { $('#confirm').classList.add('hidden'); startNew(); };
+$('#bNew').onclick = afterArt(() => { A.unlock(); if (loadSave()) $('#confirm').classList.remove('hidden'); else startNew(); });
+$('#bYes').onclick = afterArt(() => { $('#confirm').classList.add('hidden'); startNew(); });
 $('#bNo').onclick = () => $('#confirm').classList.add('hidden');
-$('#bCont').onclick = () => { A.unlock(); const d = loadSave(); if (!d) return; S = G.fromSave(d); begin(); };
+$('#bCont').onclick = afterArt(() => { A.unlock(); const d = loadSave(); if (!d) return; S = G.fromSave(d); begin(); });
 $('#bHow').onclick = () => $('#how').classList.remove('hidden');
 $('#how .closeBtn').onclick = () => $('#how').classList.add('hidden');
 // credits: the open-licence pixel art the bosses are drawn with (assets/art/CREDITS.md has every file)
@@ -685,18 +690,18 @@ function openWarp() {
 $('#warp .closeBtn').onclick = () => closeOverlays();
 
 // ------------------------------------------------------------------ game over / ending
-$('#bRetry').onclick = () => { const d = loadSave(); S.deaths++; if (d) { d.deaths = (d.deaths || 0) + 1; S = G.fromSave(d); } else S = G.newState(); begin(); };
+$('#bRetry').onclick = afterArt(() => { const d = loadSave(); S.deaths++; if (d) { d.deaths = (d.deaths || 0) + 1; S = G.fromSave(d); } else S = G.newState(); begin(); });
 $('#bTitle').onclick = () => showTitle();
 $('#bEndTitle').onclick = () => showTitle();
 // after an ending: back into the castle where you won (boss gone), to explore, collect, and find what is left
-$('#bEndGo').onclick = () => {
+$('#bEndGo').onclick = afterArt(() => {
   const d = loadSave(); if (!d) return showTitle();
   S = G.fromSave(d);
   const room = d.endRoom && ROOM[d.endRoom] ? d.endRoom : null;
   if (room) { G.loadRoom(S, room, null); S.p.x = Math.floor(S.R.W / 2) * 16; S.p.y = S.R.floorY(0) * 16 - S.p.h; S.p.vx = S.p.vy = 0; S.p.inv = 1; }
   begin();
   toast(t(S.p.relics.moonEye || S.world === 'rev' ? 'postgameRev' : 'postgame'), true);
-};
+});
 function showEnding() {
   mode = 'ending'; $('#touch').classList.add('hidden');
   $('#ending').classList.remove('hidden'); $('#ending .big').textContent = trueWin ? t('trueEnd') : t('theEnd');
@@ -728,7 +733,6 @@ function frame(now, fallback) {
 requestAnimationFrame(frame);
 showTitle();
 // the boss sprite sheets (until they arrive, bosses are drawn the old way); then redraw an open gallery
-loadSprites().then(() => { if (!$('#dex').classList.contains('hidden') || (mode === 'menu' && tab === 'dexT')) drawDex(); });
 // a demo room behind the title screen
 S = G.newState(1);
 window.__I = I; window.__drawIcon = drawIcon; window.__ITEMS = ITEMS; window.__RELICS = RELICS; window.__ROOM_GEAR = ROOM_GEAR; window.__warpIds = () => ROOMS.filter((r) => r.special === 'warp' && !r.id.startsWith('R:')).map((r) => r.id);

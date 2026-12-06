@@ -1,8 +1,8 @@
 // Progression check: stitches every room of a castle into one tile grid and runs a reachability search for each
 // set of relics. Positive checks use cautious jump numbers, negative checks (a gate must hold) generous ones.
 // Bat flight floods the open space; mist also passes iron grates; the snorkel lets you swim through deep water.
-import { CW, CH, ROOMS } from '../js/data.js?v=4';
-import { T, buildRoom } from '../js/world.js?v=3';
+import { CW, CH, ROOMS } from '../js/data.js';
+import { T, buildRoom } from '../js/world.js';
 
 function grid(rooms) {
   const minX = Math.min(...rooms.map((r) => r.x)), minY = Math.min(...rooms.map((r) => r.y));
