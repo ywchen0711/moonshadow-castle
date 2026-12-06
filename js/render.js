@@ -1,10 +1,11 @@
 // All drawing: procedural gothic pixel art for rooms, the hero, enemies, bosses, effects and the HUD.
 // The canvas is scaled so that one unit = one game pixel; positions are rounded to whole pixels.
-import { TILE, CW, CH, AREAS, ITEMS, BOSSES, RELICS, ROOMS, ENEMIES, ROOM_GEAR } from './data.js?v=2';
+import { TILE, CW, CH, AREAS, ITEMS, BOSSES, RELICS, ROOMS, ENEMIES, ROOM_GEAR } from './data.js?v=3';
 import { T } from './world.js?v=3';
-import { stats, expToNext, getRoom, subCost } from './game.js?v=6';
-import { L, t, getLang } from './i18n.js?v=6';
+import { stats, expToNext, getRoom, subCost } from './game.js?v=7';
+import { L, t, getLang } from './i18n.js?v=7';
 import * as I from './items.js?v=3';
+import { hasSprite, drawFrame, animOf, frameIndex, SPRITES } from './sprites.js?v=1';
 
 export const VW = CW * TILE, VH = CH * TILE;
 let ctx = null;
@@ -243,6 +244,7 @@ function drawEnemy(S, e) {
   else if (e.frozen > 0) ctx.filter = 'grayscale(1) brightness(1.5) sepia(0.6) hue-rotate(170deg) saturate(3)';
   else if (e.pois && !fl) ctx.filter = 'sepia(0.6) hue-rotate(60deg) saturate(2)';
   const tm = S.time + (e.hx || 0) * 0.01;
+  if (e.boss && hasSprite(e.kind)) { if (fl && !e.frozen) ctx.filter = S.freeze > 0 ? 'grayscale(1) brightness(1.2)' : 'none'; spriteBoss(S, e, BOSSES[e.kind], tm); ctx.restore(); ctx.filter = 'none'; ctx.shadowBlur = 0; return; }
   switch (e.kind) {
     case 'bat':
       if (e.st === 'hang') { ctx.scale(1, -1); ctx.translate(0, 10); R(-3, -8, 6, 8, '#3a2050'); R(-4, -6, 1, 5, '#2a1440'); R(3, -6, 1, 5, '#2a1440'); R(-2, -3, 1, 1, '#ff3a3a'); R(1, -3, 1, 1, '#ff3a3a'); }
@@ -358,6 +360,71 @@ function drawEnemy(S, e) {
   ctx.filter = 'none'; ctx.shadowBlur = 0;
 }
 
+// ------------------------------------------------------------------ bosses drawn from sprite sheets (assets/sprites)
+// The pose follows what the boss is doing. An attack plays from the start of the move and is timed so that the frame
+// where the blow lands (the sheet's "hit" frame) shows at the moment the attack really fires: the wind-up is the warning.
+const BOSS_REST = new Set(['idle', 'walk', 'hover', 'float', 'intro', 'transform']);
+// seconds from the start of a move to the moment it fires (game.js: the move's length minus its trigger time)
+const HIT_AT = { fan: 0.4, ring: 0.4, bounce: 0.3, breath: 0.3, pillars: 0.8, spikes: 0.7, meteor: 0.4, beam: 0.9, summon: 0.25, rain: 0.3,
+  swoop: 0.65, slam: 0.55, throw: 0.4, orbs: 0.6, hellfire: 0.6, bats: 0.3, gears: 0.4, fire: 0.45, charge: 0.6 };
+const ELEM_RGB = { fire: '255,120,40', cold: '120,200,255', ltng: '255,226,90', pois: '130,232,90', phys: '235,70,80' };
+const BOSS_RGB = { golem: '255,70,40', sentinel: '255,170,60', count: '255,40,60', duke: '255,40,60', moonlord: '170,140,255', reaper: '150,220,255', seraph: '255,236,150', doppel: '170,110,255', gargoylelord: '255,140,60', witch: '200,120,255', greatbat: '200,80,255', treant: '170,240,90', kraken: '200,120,255' };
+export const bossRGB = (kind) => BOSS_RGB[kind] || ELEM_RGB[BOSSES[kind].elem || 'phys'] || ELEM_RGB.phys;
+function bossPose(S, e, key) {
+  const has = (n) => !!SPRITES[key].anims[n];
+  const el = S.time - (e.stAt ?? S.time), st = e.st, moving = Math.abs(e.vx) > 5;
+  const rest = () => {
+    if (e.flash > 0 && has('hurt')) { const H = animOf(key, 'hurt'); return { name: 'hurt', i: Math.min(H.n - 1, Math.floor((0.12 - e.flash) * 25)) }; }
+    const name = moving && has('walk') ? 'walk' : has('idle') ? 'idle' : 'walk';
+    return { name, i: frameIndex(animOf(key, name), name === 'walk' && !has('idle') && !moving ? 0 : S.time + (e.hx || 0) * 0.01) };
+  };
+  if (BOSS_REST.has(st) || st === 'warp' || !has('attack')) {
+    if (st === 'warp' && has('vanish')) { const V = animOf(key, 'vanish'), k = e.t > 0.5 ? (1 - (e.t - 0.5) / 0.5) : e.t / 0.5; return { name: 'vanish', i: Math.round(Math.max(0, Math.min(1, k)) * (V.n - 1)) }; }
+    return rest();
+  }
+  const name = (st === 'beam' || st === 'meteor') && has('attack2') ? 'attack2' : 'attack', A = animOf(key, name), hf = A.hit ?? Math.floor(A.n / 2);
+  // jumps: arms up in the air, the blow on landing
+  if (st === 'leap') {
+    if (!e.onG || el < 0.12) return { name, i: Math.max(0, hf - 1) };
+    if (e.landAt > e.stAt + 0.1) return { name, i: Math.min(A.n - 1, hf + Math.floor((S.time - e.landAt) * A.fps)) };
+    return { name, i: Math.min(hf - 1, Math.floor(el / 0.12 * hf)) };
+  }
+  // charges: the wind-up, then running (or the attack pose held) while dashing
+  if (st === 'charge' && el > 0.6) return has('walk') ? { name: 'walk', i: frameIndex(animOf(key, 'walk'), S.time * 1.8) } : { name, i: hf };
+  const at = HIT_AT[st] ?? 0.4, tHit = hf / A.fps;
+  const t = el < at ? el * (tHit / at) : tHit + (el - at);
+  return { name, i: A.loop ? Math.floor(t * A.fps) % A.n : Math.min(A.n - 1, Math.floor(t * A.fps)) };
+}
+function spriteBoss(S, e, B, tm) {
+  const key = e.kind, sc = B.sc || 1, rgb = bossRGB(key), half = e.hp < e.mhp / 2 || e.phase2, vis = e.vis ?? 1;
+  // an aura behind the body; stronger, with embers, in the second half of the fight
+  if (vis > 0.05) {
+    const cy = -e.h * 0.5, r = Math.max(e.w, e.h) * 0.75, pul = 0.5 + Math.sin(tm * 3) * 0.5;
+    const g = ctx.createRadialGradient(0, cy, 2, 0, cy, r);
+    g.addColorStop(0, `rgba(${rgb},${(half ? 0.3 : 0.16) + pul * 0.06})`); g.addColorStop(1, `rgba(${rgb},0)`);
+    ctx.globalAlpha = vis; ctx.fillStyle = g; ctx.beginPath(); ctx.ellipse(0, cy, r, r * 0.9, 0, 0, 7); ctx.fill(); ctx.globalAlpha = 1;
+    if (!e.fly) { ctx.fillStyle = `rgba(0,0,0,${0.35 * vis})`; ctx.beginPath(); ctx.ellipse(0, -1, e.w * 0.6, 3, 0, 0, 7); ctx.fill(); }
+  }
+  const P = bossPose(S, e, key);
+  let wash = null;
+  if (e.flash > 0) wash = ['#ffffff', 0.75];
+  else if (half) wash = [`rgb(${rgb})`, 0.1 + (0.5 + Math.sin(tm * 6) * 0.5) * 0.14];
+  drawFrame(ctx, key, P.name, P.i, 0, 0, { scale: sc, alpha: vis, wash });
+  // the Iron Sentinel's clockwork heart
+  if (key === 'sentinel') { gearArt(-1, -e.h * 0.6, 5, tm * (e.st === 'gears' ? 9 : 3), '#d8b060'); R(-2, -e.h * 0.6 - 1, 2, 2, e.st === 'charge' ? '#ff3a2a' : '#ffaa2a'); }
+  if (half && vis > 0.3) for (let i = 0; i < 5; i++) { const k = (tm * 0.7 + i * 0.21) % 1, x = Math.sin(i * 7.3 + tm) * e.w * 0.5; ctx.globalAlpha = (1 - k) * vis; R(x, -e.h * (0.2 + k * 0.9), 1, 2, `rgb(${rgb})`); }
+  ctx.globalAlpha = 1;
+}
+// a fallen boss plays its death (or fades away in a white flash), in fx so it outlives the entity
+function drawCorpse(f) {
+  if (!hasSprite(f.kind)) return;
+  const B = BOSSES[f.kind], el = f.d - f.t, has = !!SPRITES[f.kind].anims.death;
+  ctx.save(); ctx.translate(Math.round(f.x), Math.round(f.y)); ctx.scale(f.face < 0 ? -1 : 1, 1);
+  if (has) { const A = animOf(f.kind, 'death'), i = Math.min(A.n - 1, Math.floor(el * A.fps)); drawFrame(ctx, f.kind, 'death', i, 0, 0, { scale: B.sc || 1, alpha: Math.min(1, f.t / 0.5), wash: el < 0.15 ? ['#ffffff', 0.8] : null }); }
+  else { const A = animOf(f.kind, 'idle'); drawFrame(ctx, f.kind, 'idle', Math.floor(el * A.fps) % A.n, Math.sin(el * 60) * 2, el * 10, { scale: B.sc || 1, alpha: Math.min(1, f.t / f.d * 1.4), wash: ['#ffffff', Math.min(0.9, el * 1.2)] }); }
+  ctx.restore();
+}
+
 // ------------------------------------------------------------------ props, drops, shots, fx
 function heart(x, y, s, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x, y + 3 * s); ctx.bezierCurveTo(x - 5 * s, y - 1 * s, x - 2 * s, y - 4 * s, x, y - 1.5 * s); ctx.bezierCurveTo(x + 2 * s, y - 4 * s, x + 5 * s, y - 1 * s, x, y + 3 * s); ctx.fill(); }
 export function drawSprite(cv, kind, time = 0.6) {
@@ -365,6 +432,13 @@ export function drawSprite(cv, kind, time = 0.6) {
   const S = { time, freeze: 0, ents: [], fx: [], p: { x: -60, y: -28, w: 10, h: 28, face: 1 }, boss: null, rnd: Math.random, R: null };
   const e = { kind, x: -w / 2, y: -h, w, h, vx: 0, vy: 0, hp: 1, mhp: 1, face: 1, st: 'idle', t: 1, flash: 0, tier: 'normal', hx: 0, hy: -h, boss: !!BOSSES[kind], phase2: false, mods: [] };
   ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
+  if (BOSSES[kind] && hasSprite(kind)) {   // the boss's own sprite, as big as fits at a whole-pixel scale (or 1/2, 1/3)
+    const A = animOf(kind, 'idle'), fit = Math.min((cv.width - 4) / A.w, (cv.height - 6) / A.h);
+    const k = fit >= 1 ? Math.min(4, Math.floor(fit)) : 1 / Math.ceil(1 / fit);
+    const ax = A.ax, ay = Array.isArray(A.ay) ? A.ay[0] : A.ay, x = cv.width / 2 - (A.w / 2 - ax) * k * (SPRITES[kind].left ? -1 : 1);
+    try { drawFrame(ctx, kind, 'idle', Math.floor(time * A.fps) % A.n, Math.round(x), Math.round(cv.height / 2 + (A.h / 2) * k - (A.h - ay) * k), { scale: k }); } finally { ctx = keep; }
+    return;
+  }
   const k = Math.max(1, Math.min(4, Math.floor(Math.min((cv.width - 6) / (w + 6), (cv.height - 10) / (h + 6)))));
   ctx.save(); ctx.translate(cv.width / 2, cv.height - 6); ctx.scale(k, k);
   try { drawEnemy(S, e); } finally { ctx.restore(); ctx = keep; }
@@ -494,6 +568,10 @@ function drawShots(S) {
 function drawFx(S) {
   for (const f of S.fx) {
     if (f.k === 'spark') { R(f.x, f.y, 2, 2, f.col); }
+    if (f.k === 'corpse') drawCorpse(f);
+    if (f.k === 'debris') { ctx.globalAlpha = Math.min(1, f.t * 2); R(f.x - f.s / 2, f.y - f.s / 2, f.s, f.s, f.col); R(f.x - f.s / 2, f.y - f.s / 2, f.s, 1, 'rgba(255,255,255,0.35)'); ctx.globalAlpha = 1; }
+    if (f.k === 'quake') { const k = 1 - f.t / f.d; ctx.strokeStyle = `rgba(${f.rgb || '230,210,170'},${(1 - k) * 0.8})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(f.x, f.y - 1, 8 + k * f.r, 2 + k * 5, 0, 0, 7); ctx.stroke(); ctx.lineWidth = 1; }
+    if (f.k === 'puff') { const k = 1 - f.t / f.d; ctx.fillStyle = `rgba(${f.rgb || '200,190,170'},${0.55 * (1 - k)})`; ctx.beginPath(); ctx.arc(f.x + f.vx * k, f.y - k * 8, f.r * (0.5 + k), 0, 7); ctx.fill(); }
     if (f.k === 'boom') { const k = 1 - f.t / 0.4; ctx.strokeStyle = `rgba(255,220,160,${1 - k})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(f.x, f.y, f.r * 0.3 + k * f.r, 0, 7); ctx.stroke(); }
     if (f.k === 'ring') { const k = 1 - f.t / 0.3; ctx.strokeStyle = `rgba(160,220,255,${1 - k})`; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(f.x, f.y, 4 + k * 12, 2 + k * 3, 0, 0, 7); ctx.stroke(); }
     if (f.k === 'dust') { const k = 1 - f.t / 0.3; ctx.fillStyle = `rgba(200,190,170,${0.6 - k * 0.6})`; for (const d of [-1, 1]) { ctx.beginPath(); ctx.arc(f.x + d * (3 + k * 10), f.y - 3, 2 + k * 3, 0, 7); ctx.fill(); } }

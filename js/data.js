@@ -2,7 +2,7 @@
 // The castle is a grid of map cells; one cell is one screen of 24 x 14 tiles of 16 px. The original hand-made
 // rooms are below; castle.js grows the expansion around them and builds the Reversed Castle.
 import { NEW_AREAS, buildCastle, reverseCastle, REV } from './castle.js?v=1';
-import { ENEMIES2, BOSSES2 } from './monsters.js?v=1';
+import { ENEMIES2, BOSSES2 } from './monsters.js?v=2';
 export const TILE = 16, CW = 24, CH = 14;
 export const SCREEN_W = CW * TILE, SCREEN_H = CH * TILE;
 
@@ -103,12 +103,13 @@ export const ENEMIES = {
   ...ENEMIES2,
 };
 
+// bosses are drawn from sprite sheets (js/sprites.js): sc is the whole-pixel scale, w and h the hitbox fitted to the sprite
 export const BOSSES = {
-  greatbat: { zh: '巨蝙蝠', en: 'Giant Bat', hp: 260, atk: 14, def: 1, exp: 200, w: 48, h: 26, lv: 1 },
-  golem: { zh: '骸骨巨像', en: 'Bone Golem', hp: 560, atk: 20, def: 3, exp: 500, w: 44, h: 64, lv: 3 },
-  witch: { zh: '魔女莫莉甘', en: 'Morrigan the Witch', hp: 720, atk: 24, def: 4, exp: 900, w: 20, h: 34, lv: 5 },
-  sentinel: { zh: '鋼鐵哨兵', en: 'Iron Sentinel', hp: 1000, atk: 30, def: 8, exp: 1500, w: 36, h: 56, lv: 7 },
-  count: { zh: '伯爵 沃拉斯', en: 'Count Vorlath', hp: 1500, atk: 34, def: 8, exp: 2400, w: 22, h: 40, lv: 9 },
+  greatbat: { zh: '巨蝙蝠', en: 'Giant Bat', hp: 260, atk: 14, def: 1, exp: 200, w: 60, h: 46, sc: 2, lv: 1 },
+  golem: { zh: '骸骨巨像', en: 'Bone Golem', hp: 560, atk: 20, def: 3, exp: 500, w: 56, h: 108, sc: 2, lv: 3 },
+  witch: { zh: '魔女莫莉甘', en: 'Morrigan the Witch', hp: 720, atk: 24, def: 4, exp: 900, w: 22, h: 46, sc: 1, lv: 5 },
+  sentinel: { zh: '鋼鐵哨兵', en: 'Iron Sentinel', hp: 1000, atk: 30, def: 8, exp: 1500, w: 34, h: 56, sc: 1, lv: 7 },
+  count: { zh: '伯爵 沃拉斯', en: 'Count Vorlath', hp: 1500, atk: 34, def: 8, exp: 2400, w: 26, h: 80, sc: 2, lv: 9 },
   ...BOSSES2,
 };
 

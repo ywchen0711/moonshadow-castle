@@ -35,23 +35,25 @@ export const ENEMIES2 = {
   demon: { zh: '惡魔', en: 'Demon', hp: 90, atk: 24, def: 5, exp: 44, w: 18, h: 32, ai: 'charger', art: 'demon', col: ['#8a1a1a', '#ff8a2a'], elem: 'fire', res: { fire: 0.5 }, drops: { gold: 0.6 } },
 };
 
-// bosses: body, colours, how big, which attacks (and more of them below half health), the element of their magic
+// bosses: body, colours, how big, which attacks (and more of them below half health), the element of their magic.
+// They are drawn from sprite sheets (js/sprites.js, assets/sprites/<kind>.png): sc is the sprite's whole-pixel scale and
+// w, h the hitbox, fitted to the sprite's body; body and col draw the old procedural shape until the sheet has loaded.
 // hp, atk, def, exp come from the area level in game.js (bossStats); k scales the health
 export const BOSSES2 = {
-  chimera: { zh: '奇美拉', en: 'Chimera', body: 'beast', col: ['#8a5a3a', '#e8b03a', '#ff3a2a'], w: 44, h: 34, moves: ['charge', 'breath', 'leap'], elem: 'fire', k: 1 },
-  arachne: { zh: '蜘蛛女王 阿拉克涅', en: 'Arachne', body: 'spider', col: ['#3a2a3a', '#a83aa8', '#ff4a4a'], w: 48, h: 30, moves: ['fan', 'summon', 'leap'], elem: 'pois', k: 1, minion: 'spider' },
-  doppel: { zh: '鏡像騎士', en: 'Doppelganger', body: 'knight', col: ['#1a1a2a', '#6a3aa8', '#ff3a3a'], w: 18, h: 34, moves: ['charge', 'warp', 'fan'], elem: 'phys', k: 0.9 },
-  treant: { zh: '古樹精', en: 'Elder Treant', body: 'treant', col: ['#5a3a1a', '#4a8a3a', '#ffe85a'], w: 40, h: 60, moves: ['spikes', 'summon', 'rain'], elem: 'pois', k: 1.1, minion: 'plant' },
-  armorlord: { zh: '巨鎧武者', en: 'Armor Lord', body: 'knight', col: ['#5a6078', '#c8cee0', '#ff6a2a'], w: 30, h: 56, moves: ['charge', 'leap', 'ring'], elem: 'phys', k: 1.1 },
-  ironmaster: { zh: '熔爐巨人', en: 'Forge Master', body: 'golem', col: ['#4a2a1a', '#ff8a2a', '#ffe85a'], w: 44, h: 60, moves: ['meteor', 'ring', 'leap'], elem: 'fire', k: 1.1 },
-  duke: { zh: '吸血公爵', en: 'The Vampire Duke', body: 'vampire', col: ['#1a0a14', '#8a1a3a', '#ff2a2a'], w: 22, h: 40, moves: ['warp', 'fan', 'summon', 'beam'], elem: 'fire', k: 1, minion: 'bigbat' },
-  gargoylelord: { zh: '石像鬼王', en: 'Gargoyle King', body: 'winged', col: ['#5a5a64', '#9a9aa6', '#ff6a2a'], w: 50, h: 34, fly: true, moves: ['swoop', 'rain', 'fan'], elem: 'phys', k: 1 },
-  seraph: { zh: '墮落熾天使', en: 'Fallen Seraph', body: 'angel', col: ['#e8e0f0', '#ffd84a', '#3a8aff'], w: 26, h: 44, fly: true, moves: ['pillars', 'beam', 'ring', 'warp'], elem: 'ltng', k: 1.1 },
-  minotaur: { zh: '牛頭人', en: 'Minotaur', body: 'minotaur', col: ['#6a3a1a', '#d8c8a0', '#ff2a2a'], w: 30, h: 50, moves: ['charge', 'leap', 'spikes'], elem: 'phys', k: 1.2 },
-  scylla: { zh: '斯庫拉', en: 'Scylla', body: 'serpent', col: ['#2a5a6a', '#8ad8c8', '#ff4a4a'], w: 40, h: 56, moves: ['breath', 'bounce', 'summon'], elem: 'cold', k: 1.1, minion: 'merman' },
-  frostwyrm: { zh: '霜之巨龍', en: 'Frost Wyrm', body: 'winged', col: ['#6a9ac8', '#e0f4ff', '#2a4aa8'], w: 60, h: 36, fly: true, moves: ['breath', 'rain', 'ring', 'swoop'], elem: 'cold', k: 1.2 },
-  mimicking: { zh: '寶箱王', en: 'King Mimic', body: 'chest', col: ['#8a5a2a', '#ffd84a', '#ff2a2a'], w: 44, h: 36, moves: ['leap', 'rain', 'summon'], elem: 'phys', k: 1.2, minion: 'mimic' },
-  kraken: { zh: '深海巨妖', en: 'Kraken', body: 'serpent', col: ['#4a2a5a', '#c87ad8', '#ffe85a'], w: 50, h: 56, moves: ['spikes', 'bounce', 'summon', 'ring'], elem: 'cold', k: 1.2, minion: 'jelly' },
-  reaper: { zh: '死神', en: 'Death', body: 'reaper', col: ['#1a1a24', '#e8e0cc', '#ff2a2a'], w: 26, h: 48, fly: true, moves: ['fan', 'bounce', 'warp', 'summon', 'pillars'], elem: 'phys', k: 1.3, minion: 'wraith' },
-  moonlord: { zh: '月之魔王', en: 'The Moon Sovereign', body: 'vampire', col: ['#0a0a1a', '#4a3aa8', '#ffe8a0'], w: 30, h: 52, moves: ['meteor', 'beam', 'pillars', 'ring', 'warp', 'fan', 'summon'], elem: 'fire', k: 2.4, minion: 'wraith', final: true },
+  chimera: { zh: '奇美拉', en: 'Chimera', body: 'beast', col: ['#8a5a3a', '#e8b03a', '#ff3a2a'], w: 70, h: 56, sc: 1, moves: ['charge', 'breath', 'leap'], elem: 'fire', k: 1 },
+  arachne: { zh: '蜘蛛女王 阿拉克涅', en: 'Arachne', body: 'spider', col: ['#3a2a3a', '#a83aa8', '#ff4a4a'], w: 64, h: 56, sc: 2, moves: ['fan', 'summon', 'leap'], elem: 'pois', k: 1, minion: 'spider' },
+  doppel: { zh: '鏡像騎士', en: 'Doppelganger', body: 'knight', col: ['#1a1a2a', '#6a3aa8', '#ff3a3a'], w: 22, h: 46, sc: 1, moves: ['charge', 'warp', 'fan'], elem: 'phys', k: 0.9 },
+  treant: { zh: '古樹精', en: 'Elder Treant', body: 'treant', col: ['#5a3a1a', '#4a8a3a', '#ffe85a'], w: 48, h: 108, sc: 2, moves: ['spikes', 'summon', 'rain'], elem: 'pois', k: 1.1, minion: 'plant' },
+  armorlord: { zh: '巨鎧武者', en: 'Armor Lord', body: 'knight', col: ['#5a6078', '#c8cee0', '#ff6a2a'], w: 32, h: 72, sc: 2, moves: ['charge', 'leap', 'ring'], elem: 'phys', k: 1.1 },
+  ironmaster: { zh: '熔爐巨人', en: 'Forge Master', body: 'golem', col: ['#4a2a1a', '#ff8a2a', '#ffe85a'], w: 60, h: 116, sc: 2, moves: ['meteor', 'ring', 'leap'], elem: 'fire', k: 1.1 },
+  duke: { zh: '吸血公爵', en: 'The Vampire Duke', body: 'vampire', col: ['#1a0a14', '#8a1a3a', '#ff2a2a'], w: 26, h: 70, sc: 1, moves: ['warp', 'fan', 'summon', 'beam'], elem: 'fire', k: 1, minion: 'bigbat' },
+  gargoylelord: { zh: '石像鬼王', en: 'Gargoyle King', body: 'winged', col: ['#5a5a64', '#9a9aa6', '#ff6a2a'], w: 64, h: 84, sc: 1, fly: true, moves: ['swoop', 'rain', 'fan'], elem: 'phys', k: 1 },
+  seraph: { zh: '墮落熾天使', en: 'Fallen Seraph', body: 'angel', col: ['#e8e0f0', '#ffd84a', '#3a8aff'], w: 32, h: 92, sc: 1, fly: true, moves: ['pillars', 'beam', 'ring', 'warp'], elem: 'ltng', k: 1.1 },
+  minotaur: { zh: '牛頭人', en: 'Minotaur', body: 'minotaur', col: ['#6a3a1a', '#d8c8a0', '#ff2a2a'], w: 40, h: 62, sc: 2, moves: ['charge', 'leap', 'spikes'], elem: 'phys', k: 1.2 },
+  scylla: { zh: '斯庫拉', en: 'Scylla', body: 'serpent', col: ['#2a5a6a', '#8ad8c8', '#ff4a4a'], w: 44, h: 80, sc: 1, moves: ['breath', 'bounce', 'summon'], elem: 'cold', k: 1.1, minion: 'merman' },
+  frostwyrm: { zh: '霜之巨龍', en: 'Frost Wyrm', body: 'winged', col: ['#6a9ac8', '#e0f4ff', '#2a4aa8'], w: 100, h: 64, sc: 1, fly: true, moves: ['breath', 'rain', 'ring', 'swoop'], elem: 'cold', k: 1.2 },
+  mimicking: { zh: '寶箱王', en: 'King Mimic', body: 'chest', col: ['#8a5a2a', '#ffd84a', '#ff2a2a'], w: 64, h: 54, sc: 2, moves: ['leap', 'rain', 'summon'], elem: 'phys', k: 1.2, minion: 'mimic' },
+  kraken: { zh: '深海巨妖', en: 'Kraken', body: 'serpent', col: ['#4a2a5a', '#c87ad8', '#ffe85a'], w: 56, h: 96, sc: 1, moves: ['spikes', 'bounce', 'summon', 'ring'], elem: 'cold', k: 1.2, minion: 'jelly' },
+  reaper: { zh: '死神', en: 'Death', body: 'reaper', col: ['#1a1a24', '#e8e0cc', '#ff2a2a'], w: 40, h: 86, sc: 2, fly: true, moves: ['fan', 'bounce', 'warp', 'summon', 'pillars'], elem: 'phys', k: 1.3, minion: 'wraith' },
+  moonlord: { zh: '月之魔王', en: 'The Moon Sovereign', body: 'vampire', col: ['#0a0a1a', '#4a3aa8', '#ffe8a0'], w: 50, h: 96, sc: 1, moves: ['meteor', 'beam', 'pillars', 'ring', 'warp', 'fan', 'summon'], elem: 'fire', k: 2.4, minion: 'wraith', final: true },
 };

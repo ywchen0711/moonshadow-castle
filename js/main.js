@@ -1,11 +1,13 @@
 // Moonshadow Castle: the loop, input (keyboard + touch), screens, dialogs, menus, shop, saving.
-import { AREAS, ITEMS, RELICS, SHOP, ROOM, ROOMS, BOSSES, ENEMIES, ROOM_GEAR } from './data.js?v=2';
-import * as G from './game.js?v=6';
+import { AREAS, ITEMS, RELICS, SHOP, ROOM, ROOMS, BOSSES, ENEMIES, ROOM_GEAR } from './data.js?v=3';
+import * as G from './game.js?v=7';
 import * as I from './items.js?v=3';
 import { DROPS } from './drops.js?v=1';
-import { render, drawIcon, drawMap, drawSprite, VW, VH } from './render.js?v=6';
-import { t, L, STORY, getLang, setLang } from './i18n.js?v=6';
+import { render, drawIcon, drawMap, drawSprite, VW, VH } from './render.js?v=7';
+import { t, L, STORY, getLang, setLang } from './i18n.js?v=7';
 import * as A from './audio.js?v=2';
+import { loadSprites } from './sprites.js?v=1';
+import { CREDIT_ART } from './credits.js?v=1';
 G.setLangFn(getLang);
 
 const $ = (s) => document.querySelector(s);
@@ -110,7 +112,7 @@ addEventListener('gamepadconnected', () => { A.unlock(); toast(t('padOn')); });
 addEventListener('gamepaddisconnected', () => { gp.held = {}; toast(t('padOff')); });
 // menus: the d-pad moves a highlight over the visible buttons / list rows, A clicks, B goes back
 function uiRoot() {
-  for (const id of ['#confirm', '#how', '#dex', '#warp', '#shop', '#menu', '#over', '#ending', '#title']) { const e = $(id); if (!e.classList.contains('hidden')) return e; }
+  for (const id of ['#confirm', '#how', '#cred', '#dex', '#warp', '#shop', '#menu', '#over', '#ending', '#title']) { const e = $(id); if (!e.classList.contains('hidden')) return e; }
   return null;
 }
 function uiItems() { const r = uiRoot(); return r ? [...r.querySelectorAll('button:not([disabled]), .it, .dx')].filter((e) => e.offsetParent !== null && !e.closest('#touch')) : []; }
@@ -173,6 +175,7 @@ function uiBack() {
 function uiBack0() {
   if (!$('#confirm').classList.contains('hidden')) { $('#confirm').classList.add('hidden'); gp.focus = 0; return; }
   if (!$('#how').classList.contains('hidden')) { $('#how').classList.add('hidden'); gp.focus = 0; return; }
+  if (!$('#cred').classList.contains('hidden')) { $('#cred').classList.add('hidden'); gp.focus = 0; return; }
   if (!$('#dex').classList.contains('hidden')) { if (dexOpen) { dexOpen = null; drawDex(); return; } $('#dex').classList.add('hidden'); gp.focus = 0; return; }
   if (mode === 'menu' && tab === 'dexT' && dexOpen) { dexOpen = null; drawDex(); return; }
   if (mode === 'menu' && card) { card = null; drawMenu(); return; }
@@ -229,6 +232,18 @@ $('#bNo').onclick = () => $('#confirm').classList.add('hidden');
 $('#bCont').onclick = () => { A.unlock(); const d = loadSave(); if (!d) return; S = G.fromSave(d); begin(); };
 $('#bHow').onclick = () => $('#how').classList.remove('hidden');
 $('#how .closeBtn').onclick = () => $('#how').classList.add('hidden');
+// credits: the open-licence pixel art the bosses are drawn with (assets/art/CREDITS.md has every file)
+$('#bCred').onclick = () => {
+  const box = $('#cred .credbody'); box.innerHTML = '';
+  box.appendChild(el('p', 'cl sm', L({ zh: '頭目的像素美術來自以下以開放授權分享的作品（CC0、CC-BY 3.0）。其餘的城堡、怪物與音樂由程式繪製與合成。', en: 'The bosses are drawn with the open-licence pixel art below (CC0, CC-BY 3.0). Everything else — the castle, the monsters and the music — is drawn and synthesized in code.' })));
+  for (const [use, ti, au, li, url] of CREDIT_ART) {
+    const d = el('div', 'credrow'); const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = ti;
+    d.append(a, el('span', 'cl sm', ` — ${esc(au)} · ${li}`), el('div', 'sm creduse', esc(use))); box.appendChild(d);
+  }
+  box.appendChild(el('p', 'cl sm', L({ zh: '感謝所有以開放授權分享作品的創作者。', en: 'Thank you to everyone who shares their work under open licences.' })));
+  $('#cred').classList.remove('hidden');
+};
+$('#cred .closeBtn').onclick = () => $('#cred').classList.add('hidden');
 $('#bZh').onclick = () => { setLang('zh'); applyText(); };
 $('#bEn').onclick = () => { setLang('en'); applyText(); };
 function hubBtn(show) { const h = document.getElementById('hub-back'); if (h) h.style.display = show ? '' : 'none'; }
@@ -481,7 +496,7 @@ function dexData() { if (S) return { f: S.flags, rel: S.p.relics }; const d = lo
 // where a monster lives / a boss waits (normal castle only)
 const homesOf = (kind) => Object.entries(AREAS).filter(([, a]) => (a.enemies || []).includes(kind)).map(([, a]) => L(a));
 function bossHome(id) { const r = ROOMS.find((x) => x.boss === id && !x.id.startsWith('R:')); return r ? L(AREAS[r.area]) : t('reversed'); }
-function spriteCanvas(kind, dim) { const c = document.createElement('canvas'); c.width = c.height = 96; c.className = 'spr' + (dim ? ' shadow' : ''); try { drawSprite(c, kind); } catch (e) { /* a sprite that needs live state: leave the frame empty */ } const box = document.createElement('span'); box.className = 'sprbox'; box.appendChild(c); return box; }
+function spriteCanvas(kind, dim) { const big = !!BOSSES[kind], c = document.createElement('canvas'); c.width = c.height = big ? 128 : 96; c.className = 'spr' + (dim ? ' shadow' : ''); try { drawSprite(c, kind); } catch (e) { /* a sprite that needs live state: leave the frame empty */ } const box = document.createElement('span'); box.className = 'sprbox' + (big ? ' big' : ''); box.appendChild(c); return box; }
 const ELEM = { phys: { zh: '物理', en: 'Physical' }, fire: { zh: '火', en: 'Fire' }, cold: { zh: '冰', en: 'Cold' }, ltng: { zh: '電', en: 'Lightning' }, pois: { zh: '毒', en: 'Poison' }, holy: { zh: '聖', en: 'Holy' }, dark: { zh: '暗', en: 'Dark' } };
 function dexEntry(list, key, head, detail) {
   const r = el('div', 'dx' + (dexOpen === key ? ' open' : '')); r.appendChild(head);
@@ -707,6 +722,8 @@ function frame(now, fallback) {
 }
 requestAnimationFrame(frame);
 showTitle();
+// the boss sprite sheets (until they arrive, bosses are drawn the old way); then redraw an open gallery
+loadSprites().then(() => { if (!$('#dex').classList.contains('hidden') || (mode === 'menu' && tab === 'dexT')) drawDex(); });
 // a demo room behind the title screen
 S = G.newState(1);
 window.__I = I; window.__drawIcon = drawIcon; window.__ITEMS = ITEMS; window.__RELICS = RELICS; window.__ROOM_GEAR = ROOM_GEAR; window.__warpIds = () => ROOMS.filter((r) => r.special === 'warp' && !r.id.startsWith('R:')).map((r) => r.id);

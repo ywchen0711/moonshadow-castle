@@ -10,7 +10,7 @@ export const L = (o) => (o == null ? '' : typeof o === 'string' ? o : o[lang] ??
 const S = {
   title: { zh: '月影城', en: 'Moonshadow Castle' },
   subtitle: { zh: '夜之狂想曲', en: 'Rhapsody of the Night' },
-  newGame: { zh: '新的旅程', en: 'New Game' }, cont: { zh: '繼續', en: 'Continue' }, howTo: { zh: '操作說明', en: 'Controls' },
+  newGame: { zh: '新的旅程', en: 'New Game' }, cont: { zh: '繼續', en: 'Continue' }, howTo: { zh: '操作說明', en: 'Controls' }, credits: { zh: '製作群與授權', en: 'Credits' },
   lobby: { zh: '回遊戲大廳', en: 'Game Lobby' },
   overwrite: { zh: '開始新遊戲會覆蓋目前的存檔，確定嗎？', en: 'A new game will overwrite your save. Are you sure?' },
   yes: { zh: '確定', en: 'Yes' }, no: { zh: '取消', en: 'Cancel' }, close: { zh: '關閉', en: 'Close' }, back: { zh: '返回', en: 'Back' },

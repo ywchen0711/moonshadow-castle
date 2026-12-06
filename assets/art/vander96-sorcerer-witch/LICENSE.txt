@@ -1,0 +1,7 @@
+OpenGameArt licence: CC-BY 3.0.
+
+Title: Animated Sorcerer Witch
+Author: Vander96
+Licence: CC-BY 3.0 - https://creativecommons.org/licenses/by/3.0/
+Source: https://opengameart.org/content/animated-sorcerer-witch
+Files: witch-sheet.png (renamed from wch2_1.png; recoloured at build time)

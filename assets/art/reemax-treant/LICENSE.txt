@@ -1,0 +1,7 @@
+OpenGameArt licence: CC-BY 3.0.
+
+Title: Treant Monster
+Author: Tuomo Untinen (Reemax). Attribution instructions from the page: "Treant made by Tuomo Untinen"
+Licence: CC-BY 3.0 - https://creativecommons.org/licenses/by/3.0/
+Source: https://opengameart.org/content/treant-monster
+Files: treant.png

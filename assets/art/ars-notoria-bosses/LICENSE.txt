@@ -1,0 +1,5 @@
+OpenGameArt licence: CC-BY 3.0. Credit: Balmer, with sprites based on work by Stephen Challener (Redshrike); link to OpenGameArt.org. Frame size is encoded in each file name (e.g. andromalius-57x88).
+
+Author: Balmer; original sprites by Stephen Challener (Redshrike)
+Licence: CC-BY 3.0
+Source: https://opengameart.org/content/bosses-and-monsters-spritesheets-ars-notoria

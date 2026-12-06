@@ -1,0 +1,7 @@
+OpenGameArt licence: CC-BY 3.0.
+
+Title: Red Dragon
+Author: ZaPaper (submitted on behalf of Buko Studios, commissioned work for PlayCraft)
+Licence: CC-BY 3.0 - https://creativecommons.org/licenses/by/3.0/
+Source: https://opengameart.org/content/red-dragon
+Files: reddragonfly.png (the side view; recoloured at build time)

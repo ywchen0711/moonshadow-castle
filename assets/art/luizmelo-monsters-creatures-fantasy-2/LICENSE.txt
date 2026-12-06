@@ -1,0 +1,5 @@
+itch.io page: "This package can be used freely and commercially - CC0 (creative commons zero). Credits are not required but I would appreciate it." Asset license field: Creative Commons Zero v1.0 Universal.
+
+Author: LuizMelo
+Licence: CC0
+Source: https://luizmelo.itch.io/monsters-creatures-fantasy-2

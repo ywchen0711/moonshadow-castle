@@ -1,6 +1,6 @@
 // Moonshadow Castle game logic: player physics and abilities, combat, enemies, bosses, drops, levels, rooms.
 // No DOM here: main.js feeds input and reads S; tools/test.mjs drives it headless.
-import { TILE, CW, CH, AREAS, ROOM, ROOMS, RELICS, ENEMIES, BOSSES, ITEMS, SUB_SPOTS, LEVEL_EXP, ROOM_GEAR } from './data.js?v=2';
+import { TILE, CW, CH, AREAS, ROOM, ROOMS, RELICS, ENEMIES, BOSSES, ITEMS, SUB_SPOTS, LEVEL_EXP, ROOM_GEAR } from './data.js?v=3';
 import { T, buildRoom, roomAt } from './world.js?v=3';
 import * as I from './items.js?v=3';
 import { DROPS } from './drops.js?v=1';
@@ -322,6 +322,15 @@ export function enterBossFight(S) {
 // ------------------------------------------------------------------ helpers
 function sfx(S, id) { S.ev.push({ t: 'sfx', id }); }
 function addText(S, x, y, txt, col) { S.texts.push({ x, y, txt: String(txt), col, t: 0.9 }); }
+// a heavy landing: chunks of rock or bone thrown up, dust, and a ring along the floor
+function debris(S, x, y, n, cols, spd = 1) {
+  for (let i = 0; i < n; i++) S.fx.push({ k: 'debris', x: x + (S.rnd() - 0.5) * 16, y: y - 4, vx: (S.rnd() - 0.5) * 240 * spd, vy: -(110 + S.rnd() * 230) * spd, s: 2 + Math.floor(S.rnd() * 3), col: cols[i % cols.length], t: 0.9 + S.rnd() * 0.5, floor: y });
+}
+function quake(S, x, y, r = 70, rgb) {
+  S.fx.push({ k: 'quake', x, y, t: 0.5, d: 0.5, r, rgb });
+  for (let i = 0; i < 3; i++) for (const d of [-1, 1]) S.fx.push({ k: 'puff', x: x + d * (6 + i * 12), y, vx: d * (14 + i * 8), r: 4 + i * 1.5, t: 0.55 + i * 0.08, d: 0.55 + i * 0.08, rgb });
+}
+const BONE_BITS = ['#f0e6cc', '#cfc2a0', '#8a7a5c', '#5a4a38'], STONE_BITS = ['#9a9aa8', '#6a6a78', '#c8c8d4', '#4a4a56'];
 function burst(S, x, y, col, n = 10, spd = 80) {
   for (let i = 0; i < n; i++) { const a = S.rnd() * Math.PI * 2, v = spd * (0.3 + S.rnd()); S.fx.push({ k: 'spark', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 30, t: 0.5 + S.rnd() * 0.3, col }); }
 }
@@ -562,6 +571,8 @@ function killEnemy(S, e) {
   const mlvl = e.mlvl || S.mlvl || 1;
   if (e.boss) {
     S.flags.boss[e.kind] = 1; S.sealed = false; S.shake = 0.6;
+    if (BOSSES[e.kind].sc) S.fx.push({ k: 'corpse', kind: e.kind, x: e.x + e.w / 2, y: e.y + e.h, face: e.face, t: 1.8, d: 1.8 });   // its death, drawn from the sprite
+    if (e.kind === 'golem' || e.kind === 'sentinel') debris(S, cx, e.y + e.h, 16, e.kind === 'golem' ? BONE_BITS : STONE_BITS, 0.9);
     if (e.kind === 'count' && S.world !== 'rev') { S.won = true; S.wonT = 0; S.ev.push({ t: 'win' }); }
     else if (BOSSES[e.kind].final) { S.won = true; S.wonT = 0; S.trueEnd = true; S.ev.push({ t: 'win', true: 1 }); }
     else S.ev.push({ t: 'bossdown', id: e.kind });
@@ -834,7 +845,7 @@ function updateEnemies(S, dt0) {
     e.t -= dt;
     const ex = e.x + e.w / 2, ey = e.y + e.h / 2, dx = px - ex, dy = py - ey, dist = Math.hypot(dx, dy);
     if (e.kb > 0 && !e.boss) { e.kb -= dt; e.vx = e.kbv; if (e.fly) { e.x += e.vx * dt; } else ground(S, e, dt); continue; }
-    if (e.boss) { bossAI(S, e, dt, px, py); }
+    if (e.boss) { bossAI(S, e, dt, px, py); if (e.st !== e.stWas) { e.stWas = e.st; e.stAt = S.time; } if (e.onG && !e.gWas) e.landAt = S.time; e.gWas = e.onG; }   // when a move began and when it last landed (the sprite times its attack frames from these)
     else switch (e.kind) {
       case 'bat':
         if (e.st === 'hang') { if (Math.abs(dx) < 110 && dy > -10) { e.st = 'fly'; e.t = 0; sfx(S, 'squeak'); } break; }
@@ -909,29 +920,39 @@ function bossAI(S, e, dt, px, py) {
           e.st = a; e.t = a === 'swoop' ? 1.4 : 1;
           if (a === 'swoop') { e.sx = ex; e.sy = ey; e.tx = px; e.ty = py; e.k = 0; }
           if (a === 'bats') { for (let i = 0; i < 3; i++) { const b = spawnEnemy(S, 'bat', ex + (i - 1) * 20, ey + 80, 1); b.st = 'fly'; b.y = ey; b.exp = 0; b.drops = { heart: 0.5 }; } sfx(S, 'squeak'); }
-          if (a === 'fire') { for (let i = -1; i <= 1; i++) { const ang = Math.atan2(py - ey, dx) + i * 0.3; shoot(S, ex, ey + 8, Math.cos(ang) * 150, Math.sin(ang) * 150, e.atk, { k: 'fire', r: 5 }); } sfx(S, 'fire'); }
+          if (a === 'fire') e.done = false;
         }
       } else if (e.st === 'swoop') {
         e.k = Math.min(1, e.k + dt / 1.3); const k = e.k;
         e.x = e.sx + (e.tx + (e.tx - e.sx) * 0.4 - e.sx) * k - e.w / 2; e.y = e.sy + (e.ty - e.sy) * Math.sin(k * Math.PI) * 1.05 - e.h / 2;
         if (k >= 1) { e.st = 'hover'; e.t = 1.2 + rnd() * 0.8; }
-      } else if (e.t <= 0) { e.st = 'hover'; e.t = 1.4 + rnd(); }
+      } else {
+        if (e.st === 'fire' && e.t < 0.55 && !e.done) { e.done = true; for (let i = -1; i <= 1; i++) { const ang = Math.atan2(py - ey, dx) + i * 0.3; shoot(S, ex, ey + 8, Math.cos(ang) * 150, Math.sin(ang) * 150, e.atk, { k: 'fire', r: 5 }); } sfx(S, 'fire'); }
+        if (e.t <= 0) { e.st = 'hover'; e.t = 1.4 + rnd(); }
+      }
       break;
     }
     case 'golem': {
       ground(S, e, dt);
       if (e.st === 'idle' || e.st === 'walk') {
         e.st = 'walk'; e.face = Math.sign(dx) || 1; e.vx = e.face * (half ? 52 : 38);
+        // heavy footsteps
+        e.step = (e.step || 0) + dt; if (e.step > 0.5) { e.step = 0; S.fx.push({ k: 'dust', x: ex, y: fy, t: 0.3 }); if (S.shake < 0.05) S.shake = 0.05; }
         if (e.t <= 0) {
-          const a = Math.abs(dx) < 80 ? 'slam' : pick(half ? ['throw', 'leap', 'slam'] : ['throw', 'walk']);
+          const a = Math.abs(dx) < 90 ? 'slam' : pick(half ? ['throw', 'leap', 'slam'] : ['throw', 'walk']);
           if (a !== 'walk') { e.st = a; e.t = a === 'slam' ? 0.9 : a === 'leap' ? 1.6 : 1.2; e.vx = 0; e.done = false; }
           else e.t = 1;
+          // the slam's warning: where the fists will come down, while they are raised
+          if (a === 'slam') { e.fist = ex + e.face * (e.w / 2 + 16); S.fx.push({ k: 'warn', x: e.fist, y: fy, t: 0.5 }); }
         }
       } else if (e.st === 'slam') {
         e.vx = 0;
-        if (e.t < 0.35 && !e.done) { e.done = true; S.shake = 0.3; sfx(S, 'slam');
-          const bx = { x: e.face > 0 ? e.x + e.w - 6 : e.x - 34, y: e.y + 20, w: 40, h: 44 }; if (overlap(bx, S.p)) hurtPlayer(S, e.atk * 1.2, ex);
-          for (const d of [-1, 1]) shoot(S, ex + d * 24, fy - 8, d * 170, 0, e.atk * 0.8, { k: 'wave', r: 7, life: 2.5 });
+        if (e.t < 0.35 && !e.done) { e.done = true; S.shake = 0.45; sfx(S, 'slam');
+          const fx0 = e.fist ?? ex + e.face * (e.w / 2 + 16);
+          const bx = { x: fx0 - 30, y: fy - 50, w: 60, h: 50 }; if (overlap(bx, S.p)) hurtPlayer(S, e.atk * 1.2, ex);
+          for (const d of [-1, 1]) shoot(S, fx0 + d * 12, fy - 8, d * 170, 0, e.atk * 0.8, { k: 'wave', r: 7, life: 2.5 });
+          debris(S, fx0, fy, 14, BONE_BITS, 1.1); quake(S, fx0, fy, 90);
+          for (let i = 0; i < (half ? 3 : 2); i++) shoot(S, 40 + S.rnd() * (W - 80), 10, 0, 30, e.atk * 0.6, { k: 'rock', grav: 500, r: 6, wall: false });   // the ceiling shakes loose
         }
         if (e.t <= 0) { e.st = 'walk'; e.t = 1.5 + rnd(); }
       } else if (e.st === 'throw') {
@@ -940,7 +961,8 @@ function bossAI(S, e, dt, px, py) {
         if (e.t <= 0) { e.st = 'walk'; e.t = 1.5 + rnd(); }
       } else if (e.st === 'leap') {
         if (!e.done && e.onG && e.t < 1.4) { e.done = true; e.vy = -420; e.vx = Math.max(-260, Math.min(260, dx * 1.2)); e.air = true; sfx(S, 'jump'); }
-        if (e.air && e.onG && e.vy >= 0 && e.t < 1.3) { e.air = false; S.shake = 0.4; sfx(S, 'slam'); e.vx = 0;
+        if (e.air && e.onG && e.vy >= 0 && e.t < 1.3) { e.air = false; S.shake = 0.5; sfx(S, 'slam'); e.vx = 0;
+          debris(S, ex, fy, 18, BONE_BITS, 1.2); quake(S, ex, fy, 110);
           for (const d of [-1, 1]) shoot(S, ex + d * 24, fy - 8, d * 190, 0, e.atk * 0.8, { k: 'wave', r: 7, life: 2.5 });
           for (let i = 0; i < 4; i++) shoot(S, 40 + rnd() * (W - 80), 20, 0, 40, e.atk * 0.7, { k: 'rock', grav: 500, r: 6, wall: false }); }
         if (e.t <= 0) { e.st = 'walk'; e.t = 1.5; }
@@ -985,7 +1007,7 @@ function bossAI(S, e, dt, px, py) {
         else { e.vx = e.face * 280; if (e.x <= TILE * 2 || e.x + e.w >= W - TILE * 2 || gr.hitX) { if (!e.done) { e.done = true; S.shake = 0.4; sfx(S, 'slam'); for (let i = 0; i < 5; i++) shoot(S, 40 + rnd() * (W - 80), 18, 0, 30, e.atk * 0.7, { k: 'gear', grav: 450, r: 6, wall: false }); } e.vx = 0; e.st = 'walk'; e.t = 1.2 + rnd(); } }
       } else if (e.st === 'leap') {
         if (!e.done && e.onG) { e.done = true; e.vy = -460; e.vx = Math.max(-280, Math.min(280, dx * 1.3)); e.air = true; sfx(S, 'jump'); }
-        if (e.air && e.onG && e.vy >= 0 && e.t < 1.4) { e.air = false; S.shake = 0.4; sfx(S, 'slam'); e.vx = 0; for (const d of [-1, 1]) shoot(S, ex + d * 22, fy - 8, d * 200, 0, e.atk * 0.8, { k: 'wave', r: 7, life: 2.5 }); }
+        if (e.air && e.onG && e.vy >= 0 && e.t < 1.4) { e.air = false; S.shake = 0.4; sfx(S, 'slam'); e.vx = 0; debris(S, ex, fy, 10, STONE_BITS); quake(S, ex, fy, 80); for (const d of [-1, 1]) shoot(S, ex + d * 22, fy - 8, d * 200, 0, e.atk * 0.8, { k: 'wave', r: 7, life: 2.5 }); }
         if (e.t <= 0) { e.st = 'walk'; e.t = 1.4; }
       } else if (e.st === 'gears') {
         e.vx = 0;
@@ -1137,12 +1159,12 @@ function gbossAI(S, e, dt, px, py) {
       if (e.t <= 0) end(); break;
     case 'charge':
       if (e.t > 1.6) { e.vx = 0; e.face = Math.sign(dx) || 1; }
-      else { e.vx = e.face * 290; const hitWall = e.x <= TILE * 2 || e.x + e.w >= W - TILE * 2; if (hitWall || e.t <= 0) { if (hitWall) { S.shake = 0.4; sfx(S, 'slam'); for (let i = 0; i < 4; i++) shoot(S, 40 + rnd() * (W - 80), 18, 0, 30, e.atk * 0.7, { k: 'rock', grav: 450, r: 6, wall: false, lvl: e.mlvl }); } end(); } }
+      else { e.vx = e.face * 290; const hitWall = e.x <= TILE * 2 || e.x + e.w >= W - TILE * 2; if (hitWall || e.t <= 0) { if (hitWall) { S.shake = 0.4; sfx(S, 'slam'); debris(S, e.face > 0 ? e.x + e.w : e.x, fy - e.h / 2, 10, STONE_BITS); for (let i = 0; i < 4; i++) shoot(S, 40 + rnd() * (W - 80), 18, 0, 30, e.atk * 0.7, { k: 'rock', grav: 450, r: 6, wall: false, lvl: e.mlvl }); } end(); } }
       break;
     case 'leap':
       if (!e.done) { e.done = true; e.vy = -470; e.vx = Math.max(-270, Math.min(270, dx * 1.3)); e.air = true; sfx(S, 'jump'); }
       { const r = ground(S, e, dt); e.onG = r.landed || e.onG; }
-      if (e.air && e.onG && e.vy >= 0 && e.t < GB_DUR.leap - 0.2) { e.air = false; S.shake = 0.4; sfx(S, 'slam'); e.vx = 0; for (const d of [-1, 1]) shoot(S, ex + d * 24, fy - 8, d * 200, 0, e.atk * 0.8, { k: 'wave', r: 7, life: 2.5, lvl: e.mlvl }); }
+      if (e.air && e.onG && e.vy >= 0 && e.t < GB_DUR.leap - 0.2) { e.air = false; S.shake = 0.4; sfx(S, 'slam'); e.vx = 0; debris(S, ex, fy, 10, e.kind === 'treant' ? ['#5a3a1a', '#3a8a3a', '#7a5a2a'] : STONE_BITS); quake(S, ex, fy, 80); for (const d of [-1, 1]) shoot(S, ex + d * 24, fy - 8, d * 200, 0, e.atk * 0.8, { k: 'wave', r: 7, life: 2.5, lvl: e.mlvl }); }
       if (e.t <= 0) { e.air = false; end(); } break;
     case 'swoop':
       if (!e.done) { e.done = true; e.sx = ex; e.sy = ey; e.tx = px; e.ty = py; e.k = 0; sfx(S, 'flap'); }
@@ -1303,7 +1325,11 @@ function updateProps(S, dt, inp) {
   }
 }
 function updateFx(S, dt) {
-  for (const f of S.fx) { f.t -= dt; if (f.k === 'spark') { f.vy += 260 * dt; f.x += f.vx * dt; f.y += f.vy * dt; } }
+  for (const f of S.fx) {
+    f.t -= dt;
+    if (f.k === 'spark') { f.vy += 260 * dt; f.x += f.vx * dt; f.y += f.vy * dt; }
+    if (f.k === 'debris') { f.vy += 720 * dt; f.x += f.vx * dt; f.y += f.vy * dt; if (f.y > f.floor && f.vy > 0) { f.y = f.floor; f.vy *= -0.35; f.vx *= 0.55; } }
+  }
   S.fx = S.fx.filter((f) => f.t > 0);
   for (const t of S.texts) { t.t -= dt; t.y -= 24 * dt; }
   S.texts = S.texts.filter((t) => t.t > 0);
