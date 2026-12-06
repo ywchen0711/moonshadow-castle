@@ -1,7 +1,7 @@
 // Boss sprite sheets from the open art packs (built by tools/build_sprites.py into assets/sprites and js/spritedata.js;
 // credits in assets/art/CREDITS.md): loading, picking animation frames, and drawing a frame at a whole-pixel scale,
 // optionally washed with a colour (the white hit flash, the red of a boss's second phase). Adapted from Moonshadow Castle II.
-import { SPRITES } from './spritedata.js?v=1';
+import { SPRITES } from './spritedata.js?v=2';
 
 const imgs = {};
 export const hasSprite = (key) => !!(key && imgs[key]);

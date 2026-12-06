@@ -1,7 +1,8 @@
 # Art credits
 
-The bosses of *Moonshadow Castle* (月影城) are drawn with the open-licence pixel art below. Everything else in the game
-(the castle, the hero, the regular monsters, the items and the music) is drawn and synthesized in code.
+The bosses of *Moonshadow Castle* (月影城) and 18 of its 39 regular monsters are drawn with the open-licence pixel art
+below. The other 21 monsters, the castle, the hero, the items and the music are drawn and synthesized in code (the
+code-drawn monsters get the same one-pixel outline and light-and-shadow bevel, so they sit with the sprites).
 
 Only the files the game uses are kept here, each pack with its `LICENSE.txt`. `tools/build_sprites.py` cuts, recolours
 and trims them into `assets/sprites/` (one sheet per boss); the recolouring is a change to the original art.
@@ -19,11 +20,33 @@ and trims them into `assets/sprites/` (one sheet per boss); the recolouring is a
 | `vander96-sorcerer-witch` | Animated Sorcerer Witch, by Vander96 | CC-BY 3.0 | <https://opengameart.org/content/animated-sorcerer-witch> | 魔女莫莉甘 Morrigan the Witch (dress recoloured violet) |
 | `ars-notoria-bosses` | Bosses and monsters spritesheets (Ars Notoria), by Balmer, from sprites by Stephen Challener (Redshrike) | CC-BY 3.0 | <https://opengameart.org/content/bosses-and-monsters-spritesheets-ars-notoria> | 斯庫拉 Scylla (andromalius, teal), 深海巨妖 Kraken (mage-3, abyssal violet), 月之魔王 Moon Sovereign (mage-2) |
 
-Credit lines as the authors ask: "Attribute Stephen "Redshrike" Challener as graphic artist and William.Thompsonj as
+### Regular monsters (attribution required)
+
+| Pack (folder) | Title and author | Licence | Source | Used for |
+|---|---|---|---|---|
+| `emceeflesher-bestiary` | Dark Fantasy Platformer Bestiary, by Emcee Flesher, assembled from: the Gothicvania Swamp "swamp thing" by Luis Zuno (ansimuz, CC0); "bonio" by Stephen "Redshrike" Challener (CC-BY, <https://opengameart.org/content/1-hour-lpc-enemy>); the eye-wasp by Redshrike (OGA-BY / CC-BY, <https://opengameart.org/content/10-basic-rpg-enemies>), animated by Emcee Flesher; LPC Frogman by Redshrike, Evert and Puffalotti (CC-BY, <https://opengameart.org/content/lpc-frogman>) | CC-BY 4.0 | <https://opengameart.org/content/dark-fantasy-platformer-bestiary> | 殭屍 Zombie (shambler, recoloured sickly green), 擲骨骷髏 Bone Thrower (bonio, recoloured bone), 浮游魔眼 Floating Eye (eye-wasp), 魚人 Merman (frogman, recoloured teal) |
+| `calciumtrice-skeleton` | Animated Skeleton, by Calciumtrice | CC-BY 3.0 | <https://opengameart.org/content/animated-skeleton> | 骷髏兵 Skeleton; 骷髏礦工 Skeleton Miner (recoloured sepia) |
+| `calciumtrice-rat-bat` | Animated Rat and Bat, by Calciumtrice | CC-BY 3.0 | <https://opengameart.org/content/animated-rat-and-bat> | 蝙蝠 Bat (recoloured violet) |
+| `calciumtrice-slime` | Animated Slime, by Calciumtrice | CC-BY 3.0 | <https://opengameart.org/content/animated-slime> | 黏液怪 Slime |
+
+### Regular monsters (CC0)
+
+| Pack (folder) | Author | Source | Used for |
+|---|---|---|---|
+| `moik-bat-32` | MoikMellah | <https://opengameart.org/content/bat-32x32> | 吸血大蝙蝠 Vampire Bat (recoloured blood red) |
+| `umz-red-demons` | Umz, from Classic Hero by GrafxKid | <https://opengameart.org/content/red-demons-animated-classic-hero-edit> | 小惡魔 Imp |
+| `tautomer-ice-golem` | tautomer | <https://opengameart.org/content/walking-ice-golem> | 熔岩傀儡 Magma Golem (recoloured molten), 黃金傀儡 Gold Golem (recoloured gold) |
+| `ansimuz-sideview-fantasy` (ghost, ghost with particles) | Luis Zuno (@ansimuz) | <https://opengameart.org/content/sideview-fantasy-patreon-collection> | 幽靈 Ghost (pale blue), 幽靈貴婦 Phantom Lady (as drawn), 冰靈 Frost Spirit (ice cyan) |
+| `gothicvania-swamp` (spider) | Luis Zuno (@ansimuz) | <https://opengameart.org/content/gotthicvania-swamp> | 巨蛛 Giant Spider |
+| `gothicvania-church` (skeleton wizard) | Luis Zuno (@ansimuz) | <https://opengameart.org/content/gothicvania-church-pack> | 骷髏祭司 Skeleton Priest |
+| `gothicvania-patreon` (wolf) | Luis Zuno (@ansimuz) | <https://opengameart.org/content/gothicvania-patreons-collection> | 霜狼 Frost Wolf (cooled to ice blue) |
+
+Credit lines as the authors ask: Calciumtrice: "Animated Skeleton / Rat and Bat / Slime by Calciumtrice, usable under
+Creative Commons Attribution 3.0 license"; Redshrike: credit Stephen "Redshrike" Challener with a link to OpenGameArt.org; "Attribute Stephen "Redshrike" Challener as graphic artist and William.Thompsonj as
 contributor" (LPC Spider); "Treant made by Tuomo Untinen"; "Animated Minotaur by Calciumtrice, usable under Creative
 Commons Attribution 3.0 license"; Ars Notoria: Balmer, based on Redshrike, link to OpenGameArt.org.
 
-Licence text: CC-BY 3.0 <https://creativecommons.org/licenses/by/3.0/>.
+Licence texts: CC-BY 3.0 <https://creativecommons.org/licenses/by/3.0/>, CC-BY 4.0 <https://creativecommons.org/licenses/by/4.0/>, OGA-BY 3.0 <https://static.opengameart.org/OGA-BY-3.0.txt>.
 
 ## CC0 / public domain
 

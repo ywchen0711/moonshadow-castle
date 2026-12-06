@@ -1,0 +1,15 @@
+OpenGameArt licence: CC-BY 4.0.
+
+Title: Dark Fantasy Platformer Bestiary
+Author: Emcee Flesher (assembled and modified), from:
+  - shambler-short.png (ansimuz-shambler-short-pal2-alpha): Swamp Thing from Gothicvania Swamp by Luis Zuno (ansimuz), CC0,
+    https://opengameart.org/content/gotthicvania-swamp - recoloured by Emcee Flesher
+  - bonio.png (redshrike-bonio-alpha): by Stephen "Redshrike" Challener, CC-BY, https://opengameart.org/content/1-hour-lpc-enemy
+  - eyewasp.png (redshrike-emceeflesher-eyewasp-alpha): by Stephen "Redshrike" Challener (OGA-BY / CC-BY:
+    https://opengameart.org/content/10-basic-rpg-enemies, https://opengameart.org/content/a-load-of-overworld-34-rpg-sprites),
+    animated and modified by Emcee Flesher
+  - frogman.png (redshrike-evert-pufalotti-frogman-pal2-alpha): LPC Frogman by Stephen "Redshrike" Challener, Evert and
+    Puffalotti, CC-BY, https://opengameart.org/content/lpc-frogman - recoloured by Emcee Flesher
+Licence: CC-BY 4.0 - https://creativecommons.org/licenses/by/4.0/ (the sources: CC0, CC-BY 3.0, OGA-BY 3.0)
+Source: https://opengameart.org/content/dark-fantasy-platformer-bestiary
+Files renamed from the page's file names (given in brackets above); recoloured further at build time by this game.

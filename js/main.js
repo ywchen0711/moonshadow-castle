@@ -1,13 +1,13 @@
 // Moonshadow Castle: the loop, input (keyboard + touch), screens, dialogs, menus, shop, saving.
 import { AREAS, ITEMS, RELICS, SHOP, ROOM, ROOMS, BOSSES, ENEMIES, ROOM_GEAR } from './data.js?v=3';
-import * as G from './game.js?v=7';
+import * as G from './game.js?v=8';
 import * as I from './items.js?v=3';
 import { DROPS } from './drops.js?v=1';
-import { render, drawIcon, drawMap, drawSprite, VW, VH } from './render.js?v=7';
+import { render, drawIcon, drawMap, drawSprite, VW, VH } from './render.js?v=8';
 import { t, L, STORY, getLang, setLang } from './i18n.js?v=7';
 import * as A from './audio.js?v=2';
-import { loadSprites } from './sprites.js?v=1';
-import { CREDIT_ART } from './credits.js?v=1';
+import { loadSprites } from './sprites.js?v=2';
+import { CREDIT_ART, CREDIT_MON } from './credits.js?v=2';
 G.setLangFn(getLang);
 
 const $ = (s) => document.querySelector(s);
@@ -235,11 +235,15 @@ $('#how .closeBtn').onclick = () => $('#how').classList.add('hidden');
 // credits: the open-licence pixel art the bosses are drawn with (assets/art/CREDITS.md has every file)
 $('#bCred').onclick = () => {
   const box = $('#cred .credbody'); box.innerHTML = '';
-  box.appendChild(el('p', 'cl sm', L({ zh: '頭目的像素美術來自以下以開放授權分享的作品（CC0、CC-BY 3.0）。其餘的城堡、怪物與音樂由程式繪製與合成。', en: 'The bosses are drawn with the open-licence pixel art below (CC0, CC-BY 3.0). Everything else — the castle, the monsters and the music — is drawn and synthesized in code.' })));
-  for (const [use, ti, au, li, url] of CREDIT_ART) {
-    const d = el('div', 'credrow'); const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = ti;
-    d.append(a, el('span', 'cl sm', ` — ${esc(au)} · ${li}`), el('div', 'sm creduse', esc(use))); box.appendChild(d);
-  }
+  box.appendChild(el('p', 'cl sm', L({ zh: '頭目與大部分怪物的像素美術來自以下以開放授權分享的作品（CC0、CC-BY）。其餘的怪物以程式繪製（並以相同的描邊與光影處理），城堡與音樂由程式繪製與合成。', en: 'The bosses and most monsters are drawn with the open-licence pixel art below (CC0, CC-BY). The other monsters are drawn in code (with the same outline and shading), and the castle and music are drawn and synthesized in code.' })));
+  const rows = (head, list) => {
+    box.appendChild(el('h3', 'credh', head));
+    for (const [use, ti, au, li, url] of list) {
+      const d = el('div', 'credrow'); const a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = ti;
+      d.append(a, el('span', 'cl sm', ` — ${esc(au)} · ${li}`), el('div', 'sm creduse', esc(use))); box.appendChild(d);
+    }
+  };
+  rows(L({ zh: '頭目', en: 'Bosses' }), CREDIT_ART); rows(L({ zh: '怪物', en: 'Monsters' }), CREDIT_MON);
   box.appendChild(el('p', 'cl sm', L({ zh: '感謝所有以開放授權分享作品的創作者。', en: 'Thank you to everyone who shares their work under open licences.' })));
   $('#cred').classList.remove('hidden');
 };

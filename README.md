@@ -32,7 +32,8 @@ Every hundred years the moon turns black above Moonshadow Castle, and Count Vorl
 - **39 monster types and 21 bosses**, each boss with its own pattern. Examples: the Chimera, Spider Queen, Doppelganger, Treant, Minotaur, Scylla, Frost Wyrm, Mimic King, Kraken, Reaper and the Moon Sovereign.
 - **Boss art from open-licence pixel art:** every boss is an animated sprite (idle or walk, attack, and hurt or death where the sheet has them) from CC0 and CC-BY packs on OpenGameArt.org and itch.io, recoloured for its element and scaled by whole pixels to its hitbox. Attacks are timed to the drawing: the wind-up is the warning and the blow lands on the frame where it hits. Bosses glow with their element and burn brighter below half health. The Bone Golem is a two-screen-tall giant whose ground slam shakes the room and throws up bone and dust.
 - **Save rooms** fully heal you and save your progress, which syncs to the cloud through the Pixel Playground account. There is a full story with dialogue, an ending and a true ending.
-- **Look and sound:** procedural pixel art for the castle and its monsters, sprite art for the bosses, a parallax moonlit sky, and a synthesized soundtrack for each area.
+- **Monster art:** 18 of the 39 monster types are animated sprites from CC0 and CC-BY packs (the Calciumtrice skeleton, slime and bat, Gothicvania spiders, wolves and skeleton priests, Emcee Flesher's Dark Fantasy Platformer Bestiary and more). Each is drawn at its true pixel size over the hitbox the game always had, attacks on its sheet's attack frames, and plays its death where the sheet has one. The other 21 are drawn in code, at one game pixel per pixel, with the same dark outline and light-and-shadow bevel. Elites keep the 25% size bump and red glow, now with a red wash too.
+- **Look and sound:** procedural pixel art for the castle, sprite art for the bosses and most monsters, a parallax moonlit sky, and a synthesized soundtrack for each area.
 - **Credits** (製作群與授權, on the title screen) list every art pack with its author and licence. The full list, file by file, is in [`assets/art/CREDITS.md`](assets/art/CREDITS.md).
 
 ## Controls
@@ -78,6 +79,8 @@ node tools/bossshots.mjs <tag> [kind:state ...]   # headless shots of every boss
 
 - `tools/build_sprites.py` cuts each boss's animations from its pack, recolours them (per-boss hue, ramp or shift rules), trims and anchors them between the feet, and records the frame where each attack lands.
 - `js/sprites.js` loads the sheets and draws frames at whole-pixel scales. A boss's `sc` in `js/data.js` / `js/monsters.js` is its scale, and `w` / `h` is its hitbox, sized to the sprite's body. Until the sheets load (or if one fails), the boss is drawn the old procedural way.
+- Monster sheets are built by the same script (keys `m_<kind>`), and `node tools/monstershots.mjs <tag>` draws all 39 (normal and elite) into `shots/monsters_<tag>.png`, plus a room from each of several areas.
+- `tools/test.mjs` also checks that every monster, elites included, spawns in open space in every room it lives in, and that after two seconds no ground monster is inside a wall and no flyer has left its room. Flyers pass through walls by design. It checks too that the tallest elite stays smaller than the smallest boss.
 - `tools/bossshots.mjs` needs puppeteer-core and Chrome. `golem:slam+9` shoots the golem nine frames after its slam lands; `kraken:half` shows the second phase and `arachne:dead+25` the death.
 
 `tools/audit.mjs` runs the real game physics through the whole castle:

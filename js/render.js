@@ -2,10 +2,10 @@
 // The canvas is scaled so that one unit = one game pixel; positions are rounded to whole pixels.
 import { TILE, CW, CH, AREAS, ITEMS, BOSSES, RELICS, ROOMS, ENEMIES, ROOM_GEAR } from './data.js?v=3';
 import { T } from './world.js?v=3';
-import { stats, expToNext, getRoom, subCost } from './game.js?v=7';
+import { stats, expToNext, getRoom, subCost } from './game.js?v=8';
 import { L, t, getLang } from './i18n.js?v=7';
 import * as I from './items.js?v=3';
-import { hasSprite, drawFrame, animOf, frameIndex, SPRITES } from './sprites.js?v=1';
+import { hasSprite, drawFrame, animOf, frameIndex, SPRITES } from './sprites.js?v=2';
 
 export const VW = CW * TILE, VH = CH * TILE;
 let ctx = null;
@@ -245,6 +245,42 @@ function drawEnemy(S, e) {
   else if (e.pois && !fl) ctx.filter = 'sepia(0.6) hue-rotate(60deg) saturate(2)';
   const tm = S.time + (e.hx || 0) * 0.01;
   if (e.boss && hasSprite(e.kind)) { if (fl && !e.frozen) ctx.filter = S.freeze > 0 ? 'grayscale(1) brightness(1.2)' : 'none'; spriteBoss(S, e, BOSSES[e.kind], tm); ctx.restore(); ctx.filter = 'none'; ctx.shadowBlur = 0; return; }
+  if (!e.boss && hasSprite('m_' + e.kind)) { if (fl && !e.frozen) ctx.filter = S.freeze > 0 ? 'grayscale(1) brightness(1.2)' : 'none'; spriteMonster(S, e, ENEMIES[e.kind], tm); ctx.restore(); ctx.filter = 'none'; ctx.shadowBlur = 0; return; }
+  // the rest are drawn in code: drawn at one game pixel per pixel on a scratch canvas, then outlined and shaded there
+  const main = ctx, inked = !e.boss && !!outlineBegin();
+  if (inked) ctx = OUT.x;
+  try { drawCode(S, e, tm); } finally { if (inked) { ctx = main; outlineEnd(e); } }
+  ctx.restore();
+  ctx.filter = 'none'; ctx.shadowBlur = 0;
+}
+// the scratch canvases for outlining code-drawn monsters (the feet at OX, OY)
+const OUT = { c: null, x: null, c2: null, x2: null }, OW = 112, OH = 112, OX = 56, OY = 100;
+function outlineBegin() {
+  if (typeof document === 'undefined') return false;
+  if (!OUT.c) { OUT.c = document.createElement('canvas'); OUT.c.width = OW; OUT.c.height = OH; OUT.x = OUT.c.getContext('2d'); OUT.c2 = document.createElement('canvas'); OUT.c2.width = OW; OUT.c2.height = OH; OUT.x2 = OUT.c2.getContext('2d'); }
+  const x = OUT.x; x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, OW, OH); x.translate(OX, OY); x.imageSmoothingEnabled = false;
+  return true;
+}
+// a dark one-pixel outline around the drawing, light from above and shadow below: the detail level of the sprite art
+function outlineEnd(e) {
+  const x = OUT.x2; x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.clearRect(0, 0, OW, OH);
+  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) x.drawImage(OUT.c, dx, dy);
+  x.globalCompositeOperation = 'source-in'; x.fillStyle = '#0a0612'; x.fillRect(0, 0, OW, OH);
+  x.globalCompositeOperation = 'source-over'; x.drawImage(OUT.c, 0, 0);
+  // a bevel: the lit top-left edge of every shape, and its shaded bottom-right edge
+  const b = OUT.x3 || (OUT.c3 = document.createElement('canvas'), OUT.c3.width = OW, OUT.c3.height = OH, OUT.x3 = OUT.c3.getContext('2d'));
+  for (const [d, col] of [[1, 'rgba(255,250,235,0.45)'], [-1, 'rgba(8,2,16,0.42)']]) {
+    b.globalCompositeOperation = 'source-over'; b.clearRect(0, 0, OW, OH); b.drawImage(OUT.c, 0, 0);
+    b.globalCompositeOperation = 'destination-out'; b.drawImage(OUT.c, d, d);
+    b.globalCompositeOperation = 'source-in'; b.fillStyle = col; b.fillRect(0, 0, OW, OH);
+    x.drawImage(OUT.c3, 0, 0);
+  }
+  const top = OY - Math.max(8, e.bh || e.h) - 4, g = x.createLinearGradient(0, top, 0, OY);
+  g.addColorStop(0, 'rgba(255,248,230,0.16)'); g.addColorStop(0.45, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(10,4,20,0.32)');
+  x.globalCompositeOperation = 'source-atop'; x.fillStyle = g; x.fillRect(0, 0, OW, OH); x.globalCompositeOperation = 'source-over';
+  ctx.drawImage(OUT.c2, -OX, -OY);
+}
+function drawCode(S, e, tm) {
   switch (e.kind) {
     case 'bat':
       if (e.st === 'hang') { ctx.scale(1, -1); ctx.translate(0, 10); R(-3, -8, 6, 8, '#3a2050'); R(-4, -6, 1, 5, '#2a1440'); R(3, -6, 1, 5, '#2a1440'); R(-2, -3, 1, 1, '#ff3a3a'); R(1, -3, 1, 1, '#ff3a3a'); }
@@ -356,8 +392,6 @@ function drawEnemy(S, e) {
       ctx.globalAlpha = 1; break;
     }
   }
-  ctx.restore();
-  ctx.filter = 'none'; ctx.shadowBlur = 0;
 }
 
 // ------------------------------------------------------------------ bosses drawn from sprite sheets (assets/sprites)
@@ -415,8 +449,44 @@ function spriteBoss(S, e, B, tm) {
   if (half && vis > 0.3) for (let i = 0; i < 5; i++) { const k = (tm * 0.7 + i * 0.21) % 1, x = Math.sin(i * 7.3 + tm) * e.w * 0.5; ctx.globalAlpha = (1 - k) * vis; R(x, -e.h * (0.2 + k * 0.9), 1, 2, `rgb(${rgb})`); }
   ctx.globalAlpha = 1;
 }
+// a regular monster from its sheet (assets/sprites/m_<kind>.png): drawn at 1x over its hitbox, the feet at the bottom
+// (flyers centred on it). Shooters wind up in the last moments before their timer fires and follow through after.
+function spriteMonster(S, e, B, tm) {
+  const key = 'm_' + e.kind, SP = SPRITES[key], has = (n) => !!SP.anims[n], ai = B.ai || (e.kind === 'bonethrower' ? 'thrower' : '');
+  const moving = Math.abs(e.vx) > 5 || (e.fly && e.st !== 'hang');
+  if (e.prevT != null && e.t > e.prevT + 0.8) e.shotAt = S.time;   // the timer jumped back up: it just attacked
+  e.prevT = e.t;
+  let name = moving && has('walk') ? 'walk' : has('idle') ? 'idle' : 'walk', i = frameIndex(animOf(key, name), name === 'walk' && !moving && !e.fly ? 0 : tm);
+  const A = has('attack') ? animOf(key, 'attack') : null, hf = A ? (A.hit ?? Math.floor(A.n / 2)) : 0;
+  if (A && (ai === 'caster' || ai === 'thrower' || ai === 'turret')) {
+    if (e.shotAt && S.time - e.shotAt < (A.n - hf) / A.fps) { name = 'attack'; i = Math.min(A.n - 1, hf + Math.floor((S.time - e.shotAt) * A.fps)); }
+    else if (e.t < 0.3 && e.t > -0.5) { name = 'attack'; i = Math.min(hf - 1, Math.floor((0.3 - Math.max(0, e.t)) / 0.3 * hf)); }
+  }
+  if (e.st === 'wind') { if (A) { name = 'attack'; i = Math.max(0, hf - 1); } else i = 0; }
+  if (e.st === 'dash' && has('walk')) { name = 'walk'; i = frameIndex(animOf(key, 'walk'), tm * 1.8); }
+  if (ai === 'hopper' && !e.onG && has('jump')) { const J = animOf(key, 'jump'); name = 'jump'; i = Math.min(J.n - 1, Math.floor((e.vy + 250) / 500 * J.n)); }
+  if (e.st === 'hang' && has('hang')) { name = 'hang'; i = 0; }
+  // the zombie climbs out of the ground
+  if (e.kind === 'zombie') {
+    const k = e.st === 'under' ? 0 : e.st === 'rise' ? 1 - Math.max(0, e.t) / 0.6 : 1;
+    if (k <= 0) { R(-5, -2, 10, 2, '#3a3020'); R(-3, -3, 6, 1, '#4a4030'); return; }
+    if (k < 1) { ctx.save(); ctx.beginPath(); ctx.rect(-20, -60, 40, 60); ctx.clip(); ctx.translate(0, Math.round((1 - k) * 30)); }
+    drawMonsterFrame(e, key, name, i); if (k < 1) ctx.restore(); return;
+  }
+  if (e.st === 'hang' && e.kind === 'spider') { ctx.strokeStyle = '#d8d8e8aa'; ctx.beginPath(); ctx.moveTo(0, -12); ctx.lineTo(0, -60); ctx.stroke(); }
+  if (e.kind === 'bat' && e.st === 'hang') { ctx.save(); ctx.scale(1, -1); ctx.translate(0, e.h + 2); drawMonsterFrame(e, key, name, 3); ctx.restore(); return; }
+  drawMonsterFrame(e, key, name, i);
+}
+function drawMonsterFrame(e, key, name, i) {
+  const SP = SPRITES[key], A = animOf(key, name), y = SP.float ? Math.round(-e.h / 2 + A.h / 2) : 0;
+  let wash = null;
+  if (e.flash > 0) wash = ['#ffffff', 0.75];
+  else if (e.tier === 'elite') wash = ['#ff2a2a', 0.16];
+  drawFrame(ctx, key, name, i, 0, y, { alpha: e.phase ? 0.85 : 1, wash });
+}
 // a fallen boss plays its death (or fades away in a white flash), in fx so it outlives the entity
 function drawCorpse(f) {
+  if (f.mon) { const key = 'm_' + f.kind; if (!hasSprite(key) || !SPRITES[key].anims.death) return; const A = animOf(key, 'death'), el = f.d - f.t; ctx.save(); ctx.translate(Math.round(f.x), Math.round(f.y)); ctx.scale(f.face < 0 ? -1 : 1, 1); drawFrame(ctx, key, 'death', Math.min(A.n - 1, Math.floor(el * A.fps)), 0, SPRITES[key].float ? Math.round(-f.h / 2 + A.h / 2) : 0, { alpha: Math.min(1, f.t / 0.25) }); ctx.restore(); return; }
   if (!hasSprite(f.kind)) return;
   const B = BOSSES[f.kind], el = f.d - f.t, has = !!SPRITES[f.kind].anims.death;
   ctx.save(); ctx.translate(Math.round(f.x), Math.round(f.y)); ctx.scale(f.face < 0 ? -1 : 1, 1);
@@ -427,10 +497,12 @@ function drawCorpse(f) {
 
 // ------------------------------------------------------------------ props, drops, shots, fx
 function heart(x, y, s, col) { ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x, y + 3 * s); ctx.bezierCurveTo(x - 5 * s, y - 1 * s, x - 2 * s, y - 4 * s, x, y - 1.5 * s); ctx.bezierCurveTo(x + 2 * s, y - 4 * s, x + 5 * s, y - 1 * s, x, y + 3 * s); ctx.fill(); }
-export function drawSprite(cv, kind, time = 0.6) {
+// a monster or boss for the gallery (o.elite: its elite form; o.k: a fixed whole-pixel scale)
+export function drawSprite(cv, kind, time = 0.6, o = {}) {
   const B = ENEMIES[kind] || BOSSES[kind], w = B.w || 24, h = B.h || 32, keep = ctx;
   const S = { time, freeze: 0, ents: [], fx: [], p: { x: -60, y: -28, w: 10, h: 28, face: 1 }, boss: null, rnd: Math.random, R: null };
-  const e = { kind, x: -w / 2, y: -h, w, h, vx: 0, vy: 0, hp: 1, mhp: 1, face: 1, st: 'idle', t: 1, flash: 0, tier: 'normal', hx: 0, hy: -h, boss: !!BOSSES[kind], phase2: false, mods: [] };
+  const e = { kind, x: -w / 2, y: -h, w, h, vx: 0, vy: 0, hp: 1, mhp: 1, face: 1, st: 'idle', t: 1, flash: 0, tier: o.elite ? 'elite' : 'normal', hx: 0, hy: -h, boss: !!BOSSES[kind], phase2: false, mods: [], fly: !!B.fly, onG: true };
+  if (o.elite) { e.bw = w; e.bh = h; e.w = Math.round(w * 1.25); e.h = Math.round(h * 1.25); e.x = -e.w / 2; e.y = -e.h; }
   ctx = cv.getContext('2d'); ctx.imageSmoothingEnabled = false;
   if (BOSSES[kind] && hasSprite(kind)) {   // the boss's own sprite, as big as fits at a whole-pixel scale (or 1/2, 1/3)
     const A = animOf(kind, 'idle'), fit = Math.min((cv.width - 4) / A.w, (cv.height - 6) / A.h);
@@ -439,9 +511,11 @@ export function drawSprite(cv, kind, time = 0.6) {
     try { drawFrame(ctx, kind, 'idle', Math.floor(time * A.fps) % A.n, Math.round(x), Math.round(cv.height / 2 + (A.h / 2) * k - (A.h - ay) * k), { scale: k }); } finally { ctx = keep; }
     return;
   }
-  const k = Math.max(1, Math.min(4, Math.floor(Math.min((cv.width - 6) / (w + 6), (cv.height - 10) / (h + 6)))));
-  ctx.save(); ctx.translate(cv.width / 2, cv.height - 6); ctx.scale(k, k);
-  try { drawEnemy(S, e); } finally { ctx.restore(); ctx = keep; }
+  const MA = !BOSSES[kind] && hasSprite('m_' + kind) ? animOf('m_' + kind, 'idle') : null;   // a monster's sprite can be bigger than its hitbox
+  const k = o.k || (MA ? Math.max(1, Math.min(4, Math.floor(Math.min((cv.width - 6) / (Math.max(w, MA.w) * (o.elite ? 1.25 : 1) + 4), (cv.height - 10) / (Math.max(h, MA.h) * (o.elite ? 1.25 : 1) + 4))))) : Math.max(1, Math.min(4, Math.floor(Math.min((cv.width - 6) / (w + 6), (cv.height - 10) / (h + 6))))));
+  const lift = MA && SPRITES['m_' + kind].float ? Math.max(0, Math.round((MA.h - h) / 2 * k * (o.elite ? 1.25 : 1))) : 0;   // flyers are centred on their hitbox
+  ctx.save(); ctx.translate(cv.width / 2, cv.height - 6 - lift); ctx.scale(k, k);
+  try { if (e.tier === 'elite') drawElite(S, e); else drawEnemy(S, e); } finally { ctx.restore(); ctx = keep; }
 }
 const SUB_ART = new Set(Object.values(I.BASES).filter((b) => b.k).map((b) => b.k));
 export function drawIcon(c, id, x, y, s = 1) {

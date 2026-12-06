@@ -17,8 +17,10 @@ ART = os.path.join(ROOT, 'assets', 'art')
 OUT = os.path.join(ROOT, 'assets', 'sprites')
 
 # an animation: (file, frame_w, frame_h, count, fps, row, first frame, loop, hit = the frame where the blow lands)
-def A(file, fw, fh, n, fps=10, row=0, first=0, loop=True, hit=None, frames=None):
-    return dict(file=file, fw=fw, fh=fh, row=row, first=first, n=n, fps=fps, loop=loop, hit=hit, frames=frames)
+# step: (x, y) distance between cells when it is not the cell size (sheets laid out on a fractional grid);
+# key: a colour to make transparent (sheets on a magenta background)
+def A(file, fw, fh, n, fps=10, row=0, first=0, loop=True, hit=None, frames=None, step=None, key=None):
+    return dict(file=file, fw=fw, fh=fh, row=row, first=first, n=n, fps=fps, loop=loop, hit=hit, frames=frames, step=step, key=key)
 
 # ---- recolouring. A rule list: the first rule whose test matches a pixel recolours it; pixels no rule matches stay.
 # test: h = (lo, hi) hue range in degrees (may wrap, e.g. (330, 30)), s = minimum saturation, l = (lo, hi) lightness
@@ -41,7 +43,7 @@ def in_hue(h, rng):
 
 def recolour(img, rules):
     if not rules: return img
-    rules = [dict(r, op=(r['op'][0], [hx(c) for c in r['op'][1]], r['op'][2]) if r['op'][0] == 'ramp' else r['op']) for r in rules]
+    rules = [dict(r, op=('ramp', [hx(c) for c in r['op'][1]], r['op'][2], r['op'][3] if len(r['op']) > 3 else 1.0) if r['op'][0] == 'ramp' else r['op']) for r in rules]
     px = img.load(); w, h = img.size
     cache = {}
     for y in range(h):
@@ -64,7 +66,7 @@ def recolour(img, rules):
                         nr, ng, nb = colorsys.hls_to_rgb(((deg + op[1]) % 360) / 360, max(0, min(1, ll + op[3])), max(0, min(1, ss * op[2])))
                     else:   # ramp
                         lum = 0.3 * r + 0.59 * g + 0.11 * b
-                        cr, cg, cb = ramp_at(op[1], lum * 1.15)
+                        cr, cg, cb = ramp_at(op[1], min(1.0, lum * 1.15) ** op[3])
                         k = op[2]; nr, ng, nb = r + (cr - r) * k, g + (cg - g) * k, b + (cb - b) * k
                     out = (round(nr * 255), round(ng * 255), round(nb * 255))
                     break
@@ -158,20 +160,78 @@ SPRITES = {
     'moonlord': dict(float=True, col=[R(('shift', -150, 0.9, 0.0), h=(345, 30), s=0.4, l=(0.0, 0.5))], anims={
         'idle': A(f'{AN}/mage-2-122x110.png', 122, 110, 4, 7, row=0), 'attack': A(f'{AN}/mage-2-122x110.png', 122, 110, 4, 8, row=1, loop=False, hit=2)}),
 }
+
+# ---- the regular monsters (key m_<kind>): drawn at 1x, anchored at the feet (flyers: centred on their hitbox),
+# over the hitboxes the game already had
+CT = 'calciumtrice-'
+EB = 'emceeflesher-bestiary'
+MAGMA = ['#120604', '#2e140c', '#5a2414', '#b8461a', '#ffb040', '#fff0a0']
+GOLD = ['#1a1004', '#4a3410', '#8a6a1a', '#d8b040', '#fff0a0']
+MONSTERS = {
+    'm_bat': dict(float=True, col=[R(('hue', 272, 1.3, 0.0), s=0.05)], anims={
+        'idle': A(CT + 'rat-bat/rat-and-bat.png', 32, 32, 10, 16, row=5), 'death': A(CT + 'rat-bat/rat-and-bat.png', 32, 32, 10, 14, row=9, loop=False)}),
+    'm_bigbat': dict(float=True, col=[R(('ramp', ['#1e0610', '#5a1426', '#9a2238', '#d8485a', '#ffa0a8'], 1.0, 0.7))], anims={
+        'idle': A('moik-bat-32/bat.32x32.gif', 32, 32, 5, 12, key=(255, 0, 255)), 'hang': A('moik-bat-32/bat.32x32.gif', 32, 32, 1, 1, first=5, key=(255, 0, 255))}),
+    'm_zombie': dict(left=True, col=[R(('hue', 92, 0.55, -0.02), s=0.05, l=(0.12, 1.0))], anims={
+        'walk': A(EB + '/shambler-short.png', 32, 32, 4, 6)}),
+    'm_skeleton': dict(col=[], anims={
+        'idle': A(CT + 'skeleton/skeleton.png', 32, 32, 10, 8, row=0), 'walk': A(CT + 'skeleton/skeleton.png', 32, 32, 10, 12, row=2),
+        'attack': A(CT + 'skeleton/skeleton.png', 32, 32, 10, 16, row=3, loop=False, hit=5), 'death': A(CT + 'skeleton/skeleton.png', 32, 32, 10, 14, row=4, loop=False)}),
+    'm_miner': dict(col=[R(('ramp', ['#1a120a', '#4a3a24', '#8a7450', '#c8b088', '#ece0c4'], 1.0))], anims={
+        'idle': A(CT + 'skeleton/skeleton.png', 32, 32, 10, 8, row=0), 'walk': A(CT + 'skeleton/skeleton.png', 32, 32, 10, 12, row=2),
+        'attack': A(CT + 'skeleton/skeleton.png', 32, 32, 10, 16, row=3, loop=False, hit=5), 'death': A(CT + 'skeleton/skeleton.png', 32, 32, 10, 14, row=4, loop=False)}),
+    'm_bonethrower': dict(left=True, col=[R(('ramp', BONE, 1.0))], anims={
+        'walk': A(EB + '/bonio.png', 32, 32, 4, 6, row=0), 'attack': A(EB + '/bonio.png', 32, 32, 2, 6, row=1, loop=False, hit=1)}),
+    'm_priest': dict(left=True, col=[], anims={
+        'idle': A('gothicvania-church/skeleton-wizard-sheet.png', 81, 66, 5, 8), 'attack': A('gothicvania-church/skeleton-wizard-sheet.png', 81, 66, 10, 16, row=1, loop=False, hit=6)}),
+    'm_ghost': dict(float=True, left=True, col=[R(('hue', 206, 0.5, 0.1), s=0.05)], anims={
+        'idle': A('ansimuz-sideview-fantasy/enemy-ghost.png', 64, 64, 6, 10)}),
+    'm_lady': dict(float=True, left=True, col=[], anims={
+        'idle': A('ansimuz-sideview-fantasy/enemy-ghost.png', 64, 64, 6, 10)}),
+    'm_frostspirit': dict(float=True, left=True, col=[R(('hue', 192, 1.0, 0.06), s=0.05)], anims={
+        'idle': A('ansimuz-sideview-fantasy/enemy-ghost-particles.png', 64, 64, 6, 10)}),
+    'm_eyeball': dict(float=True, left=True, col=[], anims={
+        'idle': A(EB + '/eyewasp.png', 36, 36, 4, 14)}),
+    'm_spider': dict(col=[], anims={
+        'walk': A('gothicvania-swamp/spider-strip.png', 32, 21, 4, 12)}),
+    'm_slime': dict(col=[], anims={
+        'idle': A(CT + 'slime/slime.png', 32, 32, 10, 10, row=0), 'walk': A(CT + 'slime/slime.png', 32, 32, 10, 12, row=1),
+        'jump': A(CT + 'slime/slime.png', 32, 32, 10, 14, row=2, loop=False), 'death': A(CT + 'slime/slime.png', 32, 32, 10, 16, row=4, loop=False)}),
+    'm_imp': dict(float=True, col=[], anims={
+        'idle': A('umz-red-demons/demon-2-sheet.png', 41, 30, 6, 10, step=(247 / 6, 181 / 6), frames=[(r, 1) for r in range(6)]),
+        'attack': A('umz-red-demons/demon-2-sheet.png', 41, 30, 5, 12, step=(247 / 6, 181 / 6), frames=[(r, 3) for r in range(5)], loop=False, hit=2)}),
+    'm_magmagolem': dict(left=True, col=[R(('hue', 34, 1.6, -0.12), l=(0.86, 1.0)), R(('hue', 10, 1.5, -0.5))], anims={
+        'walk': A('tautomer-ice-golem/walking-ice-golem-48px.png', 48, 48, 4, 6)}),
+    'm_goldgolem': dict(left=True, col=[R(('hue', 50, 1.3, -0.08), l=(0.86, 1.0)), R(('hue', 40, 1.25, -0.38))], anims={
+        'walk': A('tautomer-ice-golem/walking-ice-golem-48px.png', 48, 48, 4, 6)}),
+    'm_frostwolf': dict(col=[R(('ramp', ['#0e1420', '#3a4a64', '#7a90b0', '#bcd4ec', '#f4faff'], 0.7))], anims={
+        'walk': A(f'{GP}/wolf/run.png', 56, 32, 4, 10)}),
+    'm_merman': dict(left=True, col=[R(('hue', 184, 1.0, 0.02), h=(60, 170), s=0.08)], anims={
+        'walk': A(EB + '/frogman.png', 80, 40, 6, 10, row=0), 'attack': A(EB + '/frogman.png', 80, 40, 4, 10, row=1, loop=False, hit=2)}),
+}
+SPRITES.update(MONSTERS)
 FACE_LEFT = {k for k, s in SPRITES.items() if s.get('left')}
 
 _sheets = {}
-def sheet(f):
-    if f not in _sheets: _sheets[f] = Image.open(os.path.join(ART, f)).convert('RGBA')
-    return _sheets[f]
+def sheet(f, key=None):
+    k = (f, key)
+    if k not in _sheets:
+        im = Image.open(os.path.join(ART, f)).convert('RGBA')
+        if key:
+            px = im.load()
+            for y in range(im.height):
+                for x in range(im.width):
+                    if px[x, y][:3] == key: px[x, y] = (0, 0, 0, 0)
+        _sheets[k] = im
+    return _sheets[k]
 
 def frames_of(a, col):
-    im = sheet(a['file']); cols = im.width // a['fw']
+    im = sheet(a['file'], a.get('key')); sx, sy = a.get('step') or (a['fw'], a['fh'])
     idx = a['frames'] or [(a['row'], k) for k in range(a['first'], a['first'] + a['n'])]
     out = []
     for it in idx:
         r, k = it if isinstance(it, tuple) else (a['row'], it)
-        cx, cy = k * a['fw'], r * a['fh']
+        cx, cy = round(k * sx), round(r * sy)
         f = im.crop((cx, cy, cx + a['fw'], cy + a['fh']))
         if f.getbbox(): out.append(recolour(f.copy(), col))
     return out

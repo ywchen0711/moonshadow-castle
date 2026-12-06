@@ -222,7 +222,7 @@ export function loadRoom(S, id, entry) {
       const kind = area.enemies[Math.floor(rnd() * area.enemies.length)];
       let s = spot(cx, row, 0.15 + rnd() * 0.7);
       if (entryCell && r.w * r.h === 1) s = spot(cx, row, entry.x < CW * TILE / 2 ? 0.85 : 0.15);
-      spawnEnemy(S, kind, s.x, s.y, lv);
+      unstick(S, spawnEnemy(S, kind, s.x, s.y, lv));
     }
     promoteMonsters(S, rnd);
   }
@@ -259,6 +259,20 @@ function makeElite(S, e, rnd) {
   e.hp = e.mhp = Math.round(e.mhp * 6); e.atk = Math.round(e.atk * 1.6); e.def += 2 + Math.floor(e.mlvl / 2); e.exp = Math.round(e.exp * 8);
   e.name = { zh: '強敵・' + ENEMIES[e.kind].zh, en: 'Elite ' + ENEMIES[e.kind].en };
   applyMod(e, ['fast', 'strong', 'stone', 'vamp'][Math.floor(rnd() * 4)]);
+  unstick(S, e);
+}
+// a ground monster that would start inside a wall or a step (spawned next to one, or grown into an elite) slides
+// sideways to the nearest open spot on the same floor
+function inWall(S, e) {
+  const x0 = Math.floor((e.x + 1) / TILE), x1 = Math.floor((e.x + e.w - 2) / TILE), y0 = Math.floor((e.y + 1) / TILE), y1 = Math.floor((e.y + e.h - 2) / TILE);
+  for (let ty = y0; ty <= y1; ty++) for (let tx = x0; tx <= x1; tx++) { const t = tileAt(S, tx, ty); if (t === T.SOLID || t === T.BREAK) return true; }
+  return false;
+}
+function unstick(S, e) {
+  if (!S.R || e.fly || e.boss || e.st === 'under' || e.st === 'hang' || !inWall(S, e)) return;
+  const x = e.x;
+  for (let d = 2; d <= 64; d += 2) for (const s of [1, -1]) { e.x = x + s * d; if (e.x >= 0 && e.x + e.w <= S.R.W * TILE && !inWall(S, e)) { e.hx = e.x + e.w / 2; return; } }
+  e.x = x;
 }
 export function promote(S, e, tier, rnd = S.rnd) {
   if (tier === 'elite') { makeElite(S, e, rnd); return; }
@@ -581,6 +595,7 @@ function killEnemy(S, e) {
     rollLoot(S, mlvl + 2, 'boss', cx, cy);
     return;
   }
+  S.fx.push({ k: 'corpse', mon: 1, kind: e.kind, x: e.x + e.w / 2, y: e.y + e.h, h: e.h, face: e.face, t: 0.7, d: 0.7 });   // drawn only if its sprite has a death
   const r = S.rnd, drops = e.drops || {};
   if (drops.heart && r() < drops.heart) dropAt(S, cx, cy, { k: 'heart', n: r() < 0.15 ? 5 : 1 });
   if ((drops.gold || 0.25) && r() < (drops.gold || 0.25) * (e.tier && e.tier !== 'normal' ? 2 : 1)) dropAt(S, cx, cy, { k: 'gold', n: Math.round((5 + mlvl * 4 + r() * mlvl * 6) * (1 + st.gf / 100) * (e.tier === 'unique' ? 3 : 1)) });
@@ -891,6 +906,7 @@ function updateEnemies(S, dt0) {
       default: genericAI(S, e, dt, px, py, dx, dy, dist);
     }
     // keep flyers inside the room
+    if (!e.fly && !e.boss && (e.x < 0 || e.x + e.w > S.R.W * TILE)) { e.x = Math.max(0, Math.min(S.R.W * TILE - e.w, e.x)); if (e.st === 'dash') { e.st = 'idle'; e.t = 1; } e.vx = 0; e.face = e.x < TILE ? 1 : -1; }   // no running out through a doorway
     if (e.fly && !e.boss) { e.x = Math.max(0, Math.min(S.R.W * TILE - e.w, e.x)); e.y = Math.max(TILE * 0.5, Math.min(S.R.H * TILE - e.h - TILE, e.y)); }
     // contact damage
     if (e.st !== 'under' && e.st !== 'hang' && !(e.boss && (e.vis === 0 || e.st === 'intro')) && overlap(e, p)) {
