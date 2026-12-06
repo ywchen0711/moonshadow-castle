@@ -841,9 +841,10 @@ export function render(c, S, scale) {
   if (S.shake > 0) { cx += Math.round((Math.random() - 0.5) * 6); cy += Math.round((Math.random() - 0.5) * 6); }
   sky(S, A, cx + Rm.room.x * VW, cy);
   ctx.save(); ctx.translate(-cx, -cy);
+  // around the room: solid wall, so that a screen shake at a ceiling or wall never shows the sky behind it (drawn first and
+  // reaching 1 px under the room, so no seam opens at fractional screen scales)
+  { const W = Rm.W * TILE, H = Rm.H * TILE, m = 8, col = shade(A.brick, -0.35); if (!Rm.room.outside) R(-m, -m, W + 2 * m, m + 1, col); R(-m, H - 1, W + 2 * m, m + 1, col); R(-m, 0, m + 1, H, col); R(W - 1, 0, m + 1, H, col); }
   ctx.drawImage(roomLayer(Rm).cv, 0, 0);
-  // around the room: solid wall, so that a screen shake at a ceiling or wall never shows the sky behind it
-  { const W = Rm.W * TILE, H = Rm.H * TILE, m = 8, col = shade(A.brick, -0.35); if (!Rm.room.outside) R(-m, -m, W + 2 * m, m, col); R(-m, H, W + 2 * m, m, col); R(-m, 0, m, H, col); R(W, 0, m, H, col); }
   // seals and water
   if (S.sealed) for (let y = 0; y < Rm.H; y++) for (let x = 0; x < Rm.W; x++) if (Rm.tiles[y][x] === T.SEAL) { R(x * TILE, y * TILE, 16, 16, 'rgba(20,10,30,0.6)'); for (let k = 2; k < 16; k += 5) R(x * TILE + k, y * TILE, 2, 16, '#8a8a9a'); R(x * TILE, y * TILE + 2, 16, 2, '#6a6a7a'); }
   for (let y = 0; y < Rm.H; y++) for (let x = 0; x < Rm.W; x++) if (Rm.tiles[y][x] === T.DEEP) { const top = y === 0 || Rm.tiles[y - 1][x] !== T.DEEP; ctx.fillStyle = 'rgba(20,60,120,0.62)'; ctx.fillRect(x * TILE, y * TILE + (top ? 3 + Math.sin(S.time * 2 + x * 0.7) * 1.5 : 0), 16, top ? 13 : 16); if (top) R(x * TILE + ((S.time * 8 + x * 5) % 16), y * TILE + 3 + Math.sin(S.time * 2 + x * 0.7) * 1.5, 5, 1, '#9ad8ff'); else if ((x * 7 + y * 3 + Math.floor(S.time * 3)) % 23 === 0) R(x * TILE + 7, y * TILE + 8 - (S.time * 20 % 8), 2, 2, '#bfe8ff'); }

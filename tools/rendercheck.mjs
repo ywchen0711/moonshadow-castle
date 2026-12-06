@@ -1,7 +1,7 @@
 // Rendering regression check, in headless Chrome, at a desktop and a phone size: every room of both castles is drawn
 // with the camera at its corners and the screen shake forced to its extremes, with each area's sky painted pure magenta.
 // Fails if
-//  - magenta shows at the screen's edges in an indoor room (the sky leaking past a ceiling or wall: the "garbled
+//  - magenta shows beyond the room's own rectangle in an indoor room (the sky leaking past a ceiling or wall: the "garbled
 //    ceiling" bug, from the shake moving the room off the screen's edge),
 //  - the canvas state is not back to normal after a frame (alpha, composite, filter, shadow), or
 //  - the cache of prerendered rooms grows without bound.
@@ -42,12 +42,15 @@ for (const [name, vp] of [['desktop', { width: 1152, height: 672, deviceScaleFac
         try { R.render(c, S, scale); } finally { Math.random = rnd0; }
         if (c.globalAlpha !== 1 || c.globalCompositeOperation !== 'source-over' || c.filter !== 'none' || c.shadowBlur !== 0) state.add(room.id);
         if (!room.outside) {
-          // the outer two pixels of the screen, all round (at the HUD's side: below it)
-          const w = cv.width, h = cv.height, d = c.getImageData(0, 0, w, h).data, k = Math.max(1, Math.round(scale));
+          // what the shake exposes: the screen pixels beyond the room's own rectangle (the camera is at its forced extreme)
+          const w = cv.width, h = cv.height, d = c.getImageData(0, 0, w, h).data;
+          const ox = Math.round(S.cam.x) + (r < 0.5 ? -3 : 3), oy = Math.round(S.cam.y) + (r < 0.5 ? -3 : 3);
           const bad = (x, y) => { const i = (y * w + x) * 4, rr = d[i], g = d[i + 1], bb = d[i + 2]; return rr > 60 && bb > 60 && g < rr * 0.35 && g < bb * 0.35 && Math.abs(rr - bb) < rr * 0.35; };
           let hit = false;
-          for (let x = 0; x < w && !hit; x += 3) for (const y of [0, k, h - 1, h - 1 - k]) if (bad(x, y)) hit = true;
-          for (let y = Math.round(h * 0.3); y < h && !hit; y += 3) for (const x of [0, k, w - 1, w - 1 - k]) if (bad(x, y)) hit = true;
+          for (let y = 0; y < h && !hit; y += 2) for (let x = 0; x < w && !hit; x += 2) {
+            const wx = ox + x / scale, wy = oy + y / scale;
+            if ((wx < 0 || wy < 0 || wx >= W || wy >= H) && bad(x, y)) hit = true;
+          }
           if (hit) leaks.add(room.id);
         }
       }
