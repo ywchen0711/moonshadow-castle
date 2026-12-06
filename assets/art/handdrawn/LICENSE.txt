@@ -1,0 +1,3 @@
+Pixel art drawn for Moonshadow Castle (tools/draw_monsters.py generates these sheets from shapes it draws pixel by pixel).
+Licence: CC0 1.0 (public domain) - https://creativecommons.org/publicdomain/zero/1.0/
+The open-licence packs in the neighbouring folders were the style reference only; nothing here is copied from them.

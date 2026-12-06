@@ -1,8 +1,9 @@
 # Art credits
 
-The bosses of *Moonshadow Castle* (月影城) and 18 of its 39 regular monsters are drawn with the open-licence pixel art
-below. The other 21 monsters, the castle, the hero, the items and the music are drawn and synthesized in code (the
-code-drawn monsters get the same one-pixel outline and light-and-shadow bevel, so they sit with the sprites).
+The bosses of *Moonshadow Castle* (月影城) and 15 of its 39 regular monsters are drawn with the open-licence pixel art
+below. The other 24 monsters are pixel art drawn for this game (`handdrawn/`, made by `tools/draw_monsters.py`, CC0),
+in the style of these packs: 4-tone shading, a dark outline, posed frames. The castle, the hero, the items and the
+music are drawn and synthesized in code.
 
 Only the files the game uses are kept here, each pack with its `LICENSE.txt`. `tools/build_sprites.py` cuts, recolours
 and trims them into `assets/sprites/` (one sheet per boss); the recolouring is a change to the original art.
@@ -33,13 +34,19 @@ and trims them into `assets/sprites/` (one sheet per boss); the recolouring is a
 
 | Pack (folder) | Author | Source | Used for |
 |---|---|---|---|
-| `moik-bat-32` | MoikMellah | <https://opengameart.org/content/bat-32x32> | 吸血大蝙蝠 Vampire Bat (recoloured blood red) |
 | `umz-red-demons` | Umz, from Classic Hero by GrafxKid | <https://opengameart.org/content/red-demons-animated-classic-hero-edit> | 小惡魔 Imp |
-| `tautomer-ice-golem` | tautomer | <https://opengameart.org/content/walking-ice-golem> | 熔岩傀儡 Magma Golem (recoloured molten), 黃金傀儡 Gold Golem (recoloured gold) |
 | `ansimuz-sideview-fantasy` (ghost, ghost with particles) | Luis Zuno (@ansimuz) | <https://opengameart.org/content/sideview-fantasy-patreon-collection> | 幽靈 Ghost (pale blue), 幽靈貴婦 Phantom Lady (as drawn), 冰靈 Frost Spirit (ice cyan) |
 | `gothicvania-swamp` (spider) | Luis Zuno (@ansimuz) | <https://opengameart.org/content/gotthicvania-swamp> | 巨蛛 Giant Spider |
 | `gothicvania-church` (skeleton wizard) | Luis Zuno (@ansimuz) | <https://opengameart.org/content/gothicvania-church-pack> | 骷髏祭司 Skeleton Priest |
 | `gothicvania-patreon` (wolf) | Luis Zuno (@ansimuz) | <https://opengameart.org/content/gothicvania-patreons-collection> | 霜狼 Frost Wolf (cooled to ice blue) |
+
+### Drawn for this game (CC0)
+
+`handdrawn/`: 書 Book, 鎧甲騎士 Armor Knight, 梅杜莎頭 Medusa Head, 石像鬼 Gargoyle, 人造人 Homunculus, 斧騎士 Axe Armor,
+鳥身女妖 Harpy, 食人花 Man-eating Plant, 狼人 Werewolf, 夜梟 Night Owl, 發條兵 Clockwork Soldier, 墮天使 Fallen Angel,
+角鬥士 Gladiator, 蜥蜴人 Lizardman, 電水母 Shock Jelly, 冰霜騎士 Frost Knight, 寶箱怪 Mimic, 蛙人 Frogman, 骷髏塔 Bone Pillar,
+怨靈 Wraith, 惡魔 Demon, 熔岩傀儡 Magma Golem, 黃金傀儡 Gold Golem, 吸血大蝙蝠 Vampire Bat. The open packs above were
+the reference for style only; nothing was copied from them.
 
 Credit lines as the authors ask: Calciumtrice: "Animated Skeleton / Rat and Bat / Slime by Calciumtrice, usable under
 Creative Commons Attribution 3.0 license"; Redshrike: credit Stephen "Redshrike" Challener with a link to OpenGameArt.org; "Attribute Stephen "Redshrike" Challener as graphic artist and William.Thompsonj as

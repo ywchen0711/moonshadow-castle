@@ -27,7 +27,7 @@ await sleep(1500);
 await p.addStyleTag({ content: '#areaName,#toasts{display:none!important}' });
 // the sheet: every species at 3x, normal and elite (the elite drawn bigger and red, as in the game)
 const sheet = await p.evaluate(async () => {
-  const { ENEMIES, BOSSES } = await import('./js/data.js?v=3'); const R = await import('./js/render.js?v=8');
+  const { ENEMIES, BOSSES } = await import('./js/data.js?v=3'); const R = await import('./js/render.js?v=9');
   const ids = Object.keys(ENEMIES).filter((k) => !BOSSES[k]);
   const cols = 6, CW = 240, CH = 150, c = document.createElement('canvas'); c.width = cols * CW; c.height = Math.ceil(ids.length / cols) * CH;
   const x = c.getContext('2d'); x.fillStyle = '#100c1a'; x.fillRect(0, 0, c.width, c.height); x.imageSmoothingEnabled = false;

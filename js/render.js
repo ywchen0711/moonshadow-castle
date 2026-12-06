@@ -5,7 +5,7 @@ import { T } from './world.js?v=3';
 import { stats, expToNext, getRoom, subCost } from './game.js?v=8';
 import { L, t, getLang } from './i18n.js?v=7';
 import * as I from './items.js?v=3';
-import { hasSprite, drawFrame, animOf, frameIndex, SPRITES } from './sprites.js?v=2';
+import { hasSprite, drawFrame, animOf, frameIndex, SPRITES } from './sprites.js?v=3';
 
 export const VW = CW * TILE, VH = CH * TILE;
 let ctx = null;
@@ -19,10 +19,17 @@ function shade(hex, k) { // k < 0 darker, > 0 lighter
 }
 
 // ------------------------------------------------------------------ the room layer (prerendered once per room)
-const layerCache = {};
+// Only the last few rooms are kept: every room canvas costs about 340 KB per screen, and keeping all ~680 rooms of both
+// castles ran into the browser's canvas memory limit on long sessions (phones then show blank or garbled backgrounds).
+const layerCache = {}, layerOrder = [], LAYER_KEEP = 10;
+export const layerCount = () => layerOrder.length;
 function roomLayer(R0) {
+  const i = layerOrder.indexOf(R0.id);
+  if (i >= 0) { layerOrder.splice(i, 1); layerOrder.push(R0.id); }
   if (layerCache[R0.id] && !R0.dirty) return layerCache[R0.id];
   R0.dirty = false;
+  if (i < 0) layerOrder.push(R0.id);
+  while (layerOrder.length > LAYER_KEEP) { const old = layerOrder.shift(), L0 = layerCache[old]; if (L0) { L0.cv.width = L0.cv.height = 0; delete layerCache[old]; } }
   const cv = layerCache[R0.id]?.cv || document.createElement('canvas');
   cv.width = R0.W * TILE; cv.height = R0.H * TILE;
   const prev = ctx; ctx = cv.getContext('2d'); ctx.clearRect(0, 0, cv.width, cv.height);
@@ -221,6 +228,8 @@ function drawBat(S, x, y, s, body, wing, phase) {
 // ------------------------------------------------------------------ enemies
 // an elite is its species' art drawn 1.25x from its feet (the art is drawn at the normal size, then scaled)
 function drawElite(S, e) {
+  // sprite monsters: drawn at 1x (whole pixels) with a red rim, not scaled up by 25%
+  if (hasSprite('m_' + e.kind)) { drawEnemy(S, e); return; }
   const fx = e.x + e.w / 2, fy = e.y + e.h, keep = [e.x, e.y, e.w, e.h];
   ctx.save(); ctx.translate(fx, fy); ctx.scale(e.w / e.bw, e.h / e.bh); ctx.translate(-fx, -fy);
   e.w = e.bw; e.h = e.bh; e.x = fx - e.w / 2; e.y = fy - e.h;
@@ -466,6 +475,10 @@ function spriteMonster(S, e, B, tm) {
   if (e.st === 'dash' && has('walk')) { name = 'walk'; i = frameIndex(animOf(key, 'walk'), tm * 1.8); }
   if (ai === 'hopper' && !e.onG && has('jump')) { const J = animOf(key, 'jump'); name = 'jump'; i = Math.min(J.n - 1, Math.floor((e.vy + 250) / 500 * J.n)); }
   if (e.st === 'hang' && has('hang')) { name = 'hang'; i = 0; }
+  if (e.st === 'dive' && A) { name = 'attack'; i = frameIndex({ ...A, loop: true }, tm); }
+  if (e.st === 'swing' && A) { name = 'attack'; i = Math.min(A.n - 1, Math.floor((0.7 - Math.max(0, e.t)) / 0.7 * A.n)); }   // the armour knight's sword
+  if (ai === 'jumper' && !e.onG) { if (has('jump')) { name = 'jump'; i = 0; } else if (name === 'walk') i = 1; }
+  if (ai === 'mimic') { if (e.st === 'disguise' && has('closed')) { name = 'closed'; i = 0; } else if (!e.onG && A) { name = 'attack'; i = Math.min(A.n - 1, Math.floor((e.vy + 300) / 600 * A.n)); } else if (has('idle')) { name = 'idle'; i = frameIndex(animOf(key, 'idle'), tm); } }
   // the zombie climbs out of the ground
   if (e.kind === 'zombie') {
     const k = e.st === 'under' ? 0 : e.st === 'rise' ? 1 - Math.max(0, e.t) / 0.6 : 1;
@@ -481,7 +494,9 @@ function drawMonsterFrame(e, key, name, i) {
   const SP = SPRITES[key], A = animOf(key, name), y = SP.float ? Math.round(-e.h / 2 + A.h / 2) : 0;
   let wash = null;
   if (e.flash > 0) wash = ['#ffffff', 0.75];
-  else if (e.tier === 'elite') wash = ['#ff2a2a', 0.16];
+  else if (e.tier === 'elite') wash = ['#ff2a2a', 0.18];
+  // an elite: a two-pixel glowing red rim around the whole sprite (its size bump, in whole pixels)
+  if (e.tier === 'elite') for (const [dx, dy] of [[-2, 0], [2, 0], [0, -2], [0, 2], [-1, -1], [1, -1], [-1, 1], [1, 1], [-1, 0], [1, 0], [0, -1], [0, 1]]) drawFrame(ctx, key, name, i, dx, y + dy, { alpha: Math.abs(dx) + Math.abs(dy) === 2 && dx * dy === 0 ? 0.55 : 0.95, wash: ['#e8202a', 1] });
   drawFrame(ctx, key, name, i, 0, y, { alpha: e.phase ? 0.85 : 1, wash });
 }
 // a fallen boss plays its death (or fades away in a white flash), in fx so it outlives the entity
@@ -815,6 +830,8 @@ export function render(c, S, scale) {
   sky(S, A, cx + Rm.room.x * VW, cy);
   ctx.save(); ctx.translate(-cx, -cy);
   ctx.drawImage(roomLayer(Rm).cv, 0, 0);
+  // around the room: solid wall, so that a screen shake at a ceiling or wall never shows the sky behind it
+  { const W = Rm.W * TILE, H = Rm.H * TILE, m = 8, col = shade(A.brick, -0.35); if (!Rm.room.outside) R(-m, -m, W + 2 * m, m, col); R(-m, H, W + 2 * m, m, col); R(-m, 0, m, H, col); R(W, 0, m, H, col); }
   // seals and water
   if (S.sealed) for (let y = 0; y < Rm.H; y++) for (let x = 0; x < Rm.W; x++) if (Rm.tiles[y][x] === T.SEAL) { R(x * TILE, y * TILE, 16, 16, 'rgba(20,10,30,0.6)'); for (let k = 2; k < 16; k += 5) R(x * TILE + k, y * TILE, 2, 16, '#8a8a9a'); R(x * TILE, y * TILE + 2, 16, 2, '#6a6a7a'); }
   for (let y = 0; y < Rm.H; y++) for (let x = 0; x < Rm.W; x++) if (Rm.tiles[y][x] === T.DEEP) { const top = y === 0 || Rm.tiles[y - 1][x] !== T.DEEP; ctx.fillStyle = 'rgba(20,60,120,0.62)'; ctx.fillRect(x * TILE, y * TILE + (top ? 3 + Math.sin(S.time * 2 + x * 0.7) * 1.5 : 0), 16, top ? 13 : 16); if (top) R(x * TILE + ((S.time * 8 + x * 5) % 16), y * TILE + 3 + Math.sin(S.time * 2 + x * 0.7) * 1.5, 5, 1, '#9ad8ff'); else if ((x * 7 + y * 3 + Math.floor(S.time * 3)) % 23 === 0) R(x * TILE + 7, y * TILE + 8 - (S.time * 20 % 8), 2, 2, '#bfe8ff'); }
