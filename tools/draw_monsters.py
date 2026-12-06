@@ -80,7 +80,7 @@ class Pix:
                 k = m[y][x]
                 if k is None: continue
                 base, flags = self.mats[k]
-                if 'glow' in flags: px[x, y] = base + (255,); continue
+                if 'glow' in flags.split(): px[x, y] = base + (255,); continue
                 up, lf, dn, rt = get(x, y - 1), get(x - 1, y), get(x, y + 1), get(x + 1, y)
                 dn2, rt2 = get(x, y + 2), get(x + 2, y)
                 c = lighter(base, vol[y][x]) if vol[y][x] > 0 else darker(base, -vol[y][x])
@@ -91,13 +91,16 @@ class Pix:
                 # seams: a darker line where this material meets another below/right of it
                 if (dn is not None and dn != k and self.mats[dn][0] != base) or (rt is not None and rt != k and self.mats[rt][0] != base):
                     c = darker(c, 0.25)
-                px[x, y] = c + (255,)
+                al = 255
+                for fl in flags.split():
+                    if fl.startswith('a') and fl[1:].isdigit(): al = int(int(fl[1:]) * 2.55)
+                px[x, y] = c + (al,)
         # the outline: empty pixels touching the silhouette
         out = im.copy(); po = out.load()
         for y in range(self.h):
             for x in range(self.w):
                 if px[x, y][3]: continue
-                if any(0 <= x + dx < self.w and 0 <= y + dy < self.h and px[x + dx, y + dy][3] and 'glow' not in self.mats[m[y + dy][x + dx]][1] for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                if any(0 <= x + dx < self.w and 0 <= y + dy < self.h and px[x + dx, y + dy][3] > 160 and 'glow' not in self.mats[m[y + dy][x + dx]][1].split() and 'nool' not in self.mats[m[y + dy][x + dx]][1].split() for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
                     po[x, y] = outline + (255,)
         return out
 
@@ -428,6 +431,251 @@ def draw_demon(P, anim, i, n):
 
 def draw_bat_mats(): return {'w': '#7a1a2a', 'b': '#4a0a16', 'f': '#5a1020', 'e': ('#ffea60', 'glow'), 't': ('#f0f0f0', 'glow')}
 
+
+# ------------------------------------------------------------------ round 3: bigger, more detailed small monsters
+def draw_book3(P, anim, i, n):
+    """a flying grimoire: two covers that flap open and shut, the pages and a glowing sigil between them"""
+    cx, cy = P.w // 2, P.h // 2 + 2
+    th = (0.5 + 0.5 * S(i / n * 2 * math.pi + math.pi)) * 1.25 + 0.12   # 0.12 (shut) .. 1.37 rad (wide open)
+    L, half = 11, 5
+    w = L * math.cos(th); lift = L * S(th) * 0.75
+    for d in (-1, 1):
+        P.poly([(cx, cy - half), (cx, cy + half), (cx + d * w, cy + half - lift), (cx + d * w, cy - half - lift)], 'c')
+        if w > 3:
+            iw = w - 1.5
+            P.poly([(cx, cy - half + 1), (cx, cy + half - 1), (cx + d * iw, cy + half - 1 - lift * iw / w), (cx + d * iw, cy - half + 1 - lift * iw / w)], 'p')
+            for k in range(3):
+                yy = cy - half + 3 + k * 2
+                P.line(cx + d * 2, yy, cx + d * (iw - 1), yy - lift * (iw - 1) / w, 1, 'l')
+        P.put(cx + d * (w - 0.5), cy - lift, 'g')
+    P.rect(cx - 1, cy - half - 1, 2, half * 2 + 2, 'k')
+    if th > 0.6: P.ell(cx, cy - 1, 1.5, 1.5, 'r')
+    P.put(cx - 1, cy - half - 2, 'g'); P.put(cx, cy - half - 2, 'g')
+
+def draw_owl3(P, anim, i, n):
+    """a horned owl: big glowing eyes, ear tufts, feathered chest; wings spread wide and talons out when it dives"""
+    cx, cy = P.w // 2, P.h // 2 + 2; dive = anim == 'attack'
+    f = 0.9 if dive else S(i / n * 2 * math.pi)
+    for d in (-1, 1):
+        wing(P, cx + d * 3, cy - 2, d, f, 13 if dive else 11, 'w', 'b', True)
+    P.ell(cx, cy + 1, 5.5, 6.5, 'w')
+    P.ell(cx, cy + 2, 3.5, 4.5, 'c')
+    for k in range(3): P.line(cx - 2 + k * 2, cy + 1 + k, cx - 1 + k * 2, cy + 2 + k, 1, 'b')
+    P.ell(cx, cy - 6, 5, 4.5, 'w')
+    P.poly([(cx - 5, cy - 9), (cx - 4, cy - 13), (cx - 2, cy - 9)], 'b'); P.poly([(cx + 5, cy - 9), (cx + 4, cy - 13), (cx + 2, cy - 9)], 'b')
+    P.ell(cx, cy - 6, 4, 3, 'f')
+    for d in (-1, 1):
+        P.ell(cx + d * 2, cy - 6.5, 1.8, 1.8, 'e'); P.put(cx + d * 2, cy - 6, 'k')
+    P.poly([(cx - 1, cy - 4), (cx + 1, cy - 4), (cx, cy - 2)], 'y')
+    ty = cy + 7 + (2 if dive else 0)
+    for d in (-1, 1): P.line(cx + d * 2, cy + 6, cx + d * (3 if dive else 2), ty, 1, 'y'); P.put(cx + d * (4 if dive else 3), ty, 'y')
+
+def draw_gargoyle3(P, anim, i, n):
+    """a stone gargoyle: horns, a snout, segmented stone wings, a spiked tail; hovering, or swooping with claws out"""
+    cx, cy = P.w // 2 - 1, P.h // 2 + 3; dive = anim == 'attack'
+    f = -0.75 if dive else S(i / n * 2 * math.pi) * 0.9
+    def stone_wing(x, y, d, span, mat):
+        tip = (x + d * span, y - 4 - f * span * 0.55); elbow = (x + d * span * 0.45, y - 6 - f * span * 0.4)
+        P.poly([(x, y - 2), elbow, tip, (x + d * span * 0.85, y + 1 - f * 3), (x + d * span * 0.62, y - 1 - f * 2), (x + d * span * 0.45, y + 2 - f * 1.5), (x + d * span * 0.25, y), (x, y + 2)], mat)
+        P.line(x, y - 2, elbow[0], elbow[1], 1, 'b'); P.line(elbow[0], elbow[1], tip[0], tip[1], 1, 'b')
+        P.line(elbow[0], elbow[1], x + d * span * 0.62, y - 1 - f * 2, 1, 'b')
+    stone_wing(cx - 2, cy - 6, -1, 15, 'w')
+    P.poly([(cx - 6, cy - 2), (cx - 12, cy + 1), (cx - 15, cy - 1), (cx - 13, cy + 2), (cx - 7, cy + 1)], 'd'); P.poly([(cx - 15, cy - 1), (cx - 17, cy - 3), (cx - 16, cy + 1)], 'h')
+    P.ell(cx - 2, cy - 4, 5, 4.5, 's')
+    P.ell(cx + 1, cy - 2, 2.5, 3, 'l')
+    leg = 50 if dive else 20
+    for d, mat in ((-1, 'd'), (1, 's')):
+        kx, ky = P.limb(cx + d * 2 - 1, cy, leg if d > 0 else leg - 25, 4, 3, mat)
+        P.line(kx, ky + 1, kx + 2, ky + 2, 1, 'h'); P.line(kx, ky + 1, kx - 1, ky + 2, 1, 'h')
+    hx0, hy0 = cx + 3, cy - 10
+    P.ell(hx0, hy0, 3.5, 3.5, 's'); P.poly([(hx0 + 2, hy0 - 1), (hx0 + 7, hy0 + 1), (hx0 + 6, hy0 + 3), (hx0 + 1, hy0 + 3)], 's')
+    P.poly([(hx0 - 2, hy0 - 2), (hx0 - 6, hy0 - 7), (hx0 - 1, hy0 - 3)], 'h'); P.poly([(hx0 + 1, hy0 - 3), (hx0 + 1, hy0 - 8), (hx0 + 3, hy0 - 3)], 'h')
+    P.put(hx0 + 2, hy0 - 1, 'e'); P.put(hx0 + 3, hy0 - 1, 'e'); P.put(hx0 + 6, hy0 + 3, 't'); P.put(hx0 + 4, hy0 + 3, 't')
+    P.limb(cx + 2, cy - 6, 70 if dive else 40, 4, 2, 's', 'h', 2)
+    stone_wing(cx, cy - 7, 1, 13, 'w')
+
+def draw_harpy3(P, anim, i, n):
+    """a harpy: a woman's head and torso, wild hair, great feathered wings, bird legs with talons"""
+    cx, cy = P.w // 2, P.h // 2 + 2; dive = anim == 'attack'
+    f = -0.6 if dive else S(i / n * 2 * math.pi)
+    wing(P, cx - 2, cy - 6, -1, f, 14, 'w', 'b', True)
+    P.poly([(cx - 3, cy - 7), (cx + 3, cy - 7), (cx + 3, cy), (cx - 3, cy + 1)], 'k')
+    P.poly([(cx - 3, cy - 4), (cx + 3, cy - 4), (cx + 3, cy - 1), (cx - 3, cy - 1)], 'v')
+    P.poly([(cx - 4, cy), (cx + 4, cy), (cx + 3, cy + 4), (cx - 3, cy + 4)], 'w')
+    for d in (-1, 1):
+        kx, ky = P.limb(cx + d * 1.5, cy + 4, (60 if dive else 10) + d * 5, 4, 2, 'y')
+        P.line(kx, ky, kx + 2, ky + 1, 1, 'y'); P.line(kx, ky, kx - 1, ky + 2, 1, 'y'); P.line(kx, ky, kx + 1, ky + 2, 1, 'y')
+    P.ell(cx, cy - 10, 3, 3.2, 'k')
+    P.poly([(cx - 3, cy - 14), (cx + 2, cy - 14), (cx + 4, cy - 11), (cx - 1, cy - 12), (cx - 5, cy - 4), (cx - 6, cy - 9)], 'r')
+    P.put(cx + 1, cy - 10, 'e'); P.put(cx + 2, cy - 8, 'm')
+    wing(P, cx + 2, cy - 7, 1, f, 13, 'w', 'b', True)
+
+def draw_jelly3(P, anim, i, n):
+    """a shock jelly: a translucent bell with a glowing core, trailing tendrils, sparks crackling along them"""
+    cx, cy = P.w // 2, 8; ph = i / n * 2 * math.pi; pulse = S(ph)
+    for k in range(-3, 4):
+        pts = [(cx + k * 1.8, cy + 4)]
+        for j in range(1, 6): pts.append((cx + k * 2.0 + S(ph + j * 0.9 + k) * 1.6, cy + 4 + j * 2.6 + pulse * 0.6))
+        for a_, b_ in zip(pts, pts[1:]): P.line(a_[0], a_[1], b_[0], b_[1], 1, 't')
+        if (i + k) % 3 == 0: P.put(pts[3][0], pts[3][1], 'z'); P.put(pts[4][0] + 1, pts[4][1], 'z')
+    rx, ry = 7 + pulse * 0.7, 5.5 - pulse * 0.4
+    P.ell(cx - 0.5, cy, rx, ry, 'b')
+    P.ell(cx - 0.5, cy + 1, rx - 2, ry - 2, 'i')
+    P.ell(cx - 0.5, cy, 2.2, 2, 'g')
+    P.rect(cx - rx + 1, cy + ry - 1, rx * 2 - 1, 1, 'r')
+    P.put(cx - 4, cy - 3, 'h'); P.put(cx - 3, cy - 4, 'h')
+
+def draw_imp3(P, anim, i, n):
+    """an imp: a little red devil with bat wings, horns, a pointed tail; it raises a fireball to cast"""
+    cx, cy = P.w // 2, P.h - 4; f = S(i / n * 2 * math.pi); cast = anim == 'attack'
+    wing(P, cx - 2, cy - 11, -1, f, 8, 'w', 'b')
+    P.poly([(cx - 3, cy - 4), (cx - 8, cy - 1 + f), (cx - 10, cy - 3 + f), (cx - 9, cy + f)], 'd'); P.poly([(cx - 10, cy - 3 + f), (cx - 12, cy - 4 + f), (cx - 11, cy - 1 + f)], 'd')
+    for d, mat in ((-1, 'd'), (1, 's')): P.limb(cx + d * 1.5, cy - 4, d * 10, 4, 2, mat, 'k', 2)
+    P.ell(cx, cy - 7, 3.5, 4, 's'); P.ell(cx + 1, cy - 6, 1.8, 2.5, 'l')
+    P.ell(cx + 1, cy - 13, 3.5, 3.2, 's')
+    P.poly([(cx - 1, cy - 15), (cx - 3, cy - 19), (cx + 0, cy - 16)], 'h'); P.poly([(cx + 2, cy - 16), (cx + 4, cy - 19), (cx + 4, cy - 15)], 'h')
+    P.put(cx + 2, cy - 13, 'e'); P.put(cx + 4, cy - 13, 'e'); P.rect(cx + 2, cy - 11, 3, 1, 'm'); P.put(cx + 4, cy - 10, 't')
+    ang = [60, 140, 170][min(i, 2)] if cast else 30 + f * 10
+    ex, ey = P.limb(cx + 3, cy - 9, ang, 5, 2, 's', 's', 2)
+    if cast and i >= 1: P.ell(ex, ey - 1, 2.2, 2.2, 'o'); P.put(ex, ey - 1, 'y')
+    wing(P, cx + 1, cy - 11, 1, f, 7, 'w', 'b')
+
+def draw_bat3(P, anim, i, n):
+    """a small cave bat: spread wings with finger bones that flap, ears, glowing eyes; folded when it hangs"""
+    cx, cy = P.w // 2, P.h // 2 + 1
+    if anim == 'hang':
+        P.poly([(cx - 3, cy - 4), (cx - 4, cy + 4), (cx, cy + 6), (cx + 4, cy + 4), (cx + 3, cy - 4)], 'w'); P.ell(cx, cy, 2.5, 4, 'f')
+        P.put(cx - 1, cy + 3, 'e'); P.put(cx + 1, cy + 3, 'e'); P.line(cx - 1, cy - 5, cx + 1, cy - 5, 1, 'b'); return
+    f = S(i / n * 2 * math.pi)
+    for d in (-1, 1):
+        tip = (cx + d * 12, cy - 1 - f * 5); elbow = (cx + d * 6, cy - 3 - f * 4)
+        P.poly([(cx + d * 2, cy - 1), elbow, tip, (cx + d * 10, cy + 2 - f * 2), (cx + d * 7, cy + 1 - f), (cx + d * 5, cy + 3 - f), (cx + d * 2, cy + 2)], 'w')
+        P.line(cx + d * 2, cy - 1, elbow[0], elbow[1], 1, 'b'); P.line(elbow[0], elbow[1], tip[0], tip[1], 1, 'b'); P.line(elbow[0], elbow[1], cx + d * 7, cy + 1 - f, 1, 'b')
+    P.ell(cx, cy, 2.5, 3, 'f'); P.ell(cx, cy - 3, 2.2, 2, 'f')
+    P.put(cx - 2, cy - 6, 'f'); P.put(cx + 2, cy - 6, 'f'); P.put(cx - 2, cy - 5, 'f'); P.put(cx + 2, cy - 5, 'f')
+    P.put(cx - 1, cy - 3, 'e'); P.put(cx + 1, cy - 3, 'e'); P.put(cx, cy - 1, 't')
+
+def draw_homunculus3(P, anim, i, n):
+    """a homunculus: a pale, big-headed flask-born creature, hunched, veined, with long arms and glowing eyes"""
+    x, y = P.w // 2 - 1, P.h - 1; st = S(i / n * 2 * math.pi)
+    for d, mat, sg in ((-1, 'd', 1), (1, 's', -1)):
+        kx, ky = P.limb(x + d * 1.5, y - 8, sg * st * 22 + 8, 4, 2, mat); P.limb(kx, ky, sg * st * 6 - 12, 4, 2, mat); P.rect(kx - 1 + (2 if d > 0 else 0), y - 1, 3, 1, mat)
+    P.limb(x - 2, y - 15, -10 - st * 15, 9, 2, 'd', 'd', 2)
+    P.ell(x, y - 11, 3.5, 4.5, 's'); P.line(x - 1, y - 14, x + 1, y - 9, 1, 'v')
+    P.ell(x + 2, y - 19, 5, 4.5, 's')
+    P.line(x - 1, y - 22, x + 1, y - 20, 1, 'v'); P.line(x + 3, y - 23, x + 4, y - 21, 1, 'v')
+    P.ell(x + 4, y - 18, 1.4, 1.4, 'e'); P.ell(x + 6, y - 18, 1, 1, 'e')
+    P.rect(x + 4, y - 15, 3, 1, 'm'); P.put(x + 5, y - 14, 't')
+    P.limb(x + 2, y - 15, 25 + st * 15, 9, 2, 's', 's', 2)
+    P.rect(x - 1, y - 7, 3, 1, 'g')
+
+def draw_plant3(P, anim, i, n):
+    """a man-eating plant: a thick vine with leaves and thorns, a flytrap head with teeth that opens to spit"""
+    x, y = P.w // 2 - 2, P.h - 1; sw = S(i / n * 2 * math.pi) * (1.2 if anim == 'idle' else 0.4)
+    gape = [0, 4, 7][min(i, 2)] if anim == 'attack' else 1 + (1 + S(i / n * 2 * math.pi)) * 0.8
+    P.ell(x - 5, y - 2, 6, 2.2, 'l'); P.ell(x + 6, y - 3, 5, 2, 'l'); P.ell(x - 3, y - 10, 4, 1.6, 'l')
+    pts = [(x, y - 1), (x + 1 + sw * 0.4, y - 7), (x - 1 + sw * 0.8, y - 13), (x + 1 + sw, y - 18)]
+    for a_, b_ in zip(pts, pts[1:]): P.line(a_[0], a_[1], b_[0], b_[1], 3, 'g')
+    for (tx, ty) in pts[1:3]: P.put(tx + 2, ty, 'h'); P.put(tx - 2, ty - 1, 'h')
+    hx0, hy0 = pts[-1][0] + 2, pts[-1][1] - 4
+    P.poly([(hx0 - 4, hy0), (hx0 + 7, hy0 - 1 - gape * 0.7), (hx0 + 6, hy0 - 4 - gape), (hx0 - 2, hy0 - 6)], 'p')
+    P.poly([(hx0 - 4, hy0), (hx0 + 7, hy0 + 1 + gape * 0.5), (hx0 + 5, hy0 + 4 + gape * 0.5), (hx0 - 2, hy0 + 4)], 'p')
+    if gape > 2: P.poly([(hx0 - 2, hy0), (hx0 + 6, hy0 - 1 - gape * 0.7), (hx0 + 6, hy0 + 1 + gape * 0.5)], 'm')
+    for k in range(4):
+        tx = hx0 - 1 + k * 2
+        P.put(tx, hy0 - 1 - gape * 0.6 * (k + 1) / 4, 't'); P.put(tx, hy0 + 1 + gape * 0.4 * (k + 1) / 4, 't')
+    P.put(hx0 - 1, hy0 - 4, 'q'); P.put(hx0 + 1, hy0 - 5, 'q'); P.put(hx0 + 2, hy0 + 3, 'q')
+    P.put(hx0, hy0 - 3, 'e')
+
+def draw_werewolf3(P, anim, i, n):
+    """a werewolf: a hulking wolf on its hind legs, shaggy fur, a long snout full of teeth, claws"""
+    x, y = P.w // 2 - 2, P.h - 1; wind = anim == 'attack'
+    st = S(i / n * 2 * math.pi) if anim == 'walk' else 0; lean = 4 if wind else 2
+    P.poly([(x - 5, y - 15), (x - 11, y - 18 + st), (x - 12, y - 15 + st), (x - 9, y - 13), (x - 5, y - 12)], 'd')
+    for d, mat, sg in ((-1, 'd', 1), (1, 'f', -1)):
+        kx, ky = P.limb(x + d * 2.5, y - 13, sg * st * 25 + 18, 6, 4, mat)
+        ax, ay = P.limb(kx, ky, sg * st * 10 - 35, 5, 3, mat)
+        P.rect(ax - 1, y - 1, 5, 1, mat); P.put(ax + 4, y - 1, 'c')
+    P.limb(x - 3 + lean, y - 24, -25 + st * 15, 6, 3, 'd'); P.limb(x - 6 + lean, y - 19, -5 + st * 10, 6, 3, 'd', 'c', 3)
+    P.poly([(x - 7 + lean, y - 26), (x + 5 + lean, y - 27), (x + 6 + lean, y - 20), (x + 4, y - 12), (x - 5, y - 12), (x - 7, y - 19)], 'f')
+    P.poly([(x - 1 + lean, y - 24), (x + 4 + lean, y - 24), (x + 3, y - 15), (x, y - 16)], 'b')
+    for k in range(4): P.put(x - 6 + lean + k * 3, y - 27 - (k % 2), 'd')
+    hx0, hy0 = x + 4 + lean, y - 28
+    P.ell(hx0, hy0, 4, 3.5, 'f'); P.poly([(hx0 + 2, hy0 - 1), (hx0 + 9, hy0 + 1), (hx0 + 8, hy0 + 3), (hx0 + 1, hy0 + 3)], 'f')
+    P.poly([(hx0 - 2, hy0 - 2), (hx0 - 2, hy0 - 7), (hx0 + 1, hy0 - 3)], 'd'); P.poly([(hx0 + 1, hy0 - 3), (hx0 + 2, hy0 - 7), (hx0 + 3, hy0 - 3)], 'd')
+    P.put(hx0 + 2, hy0 - 1, 'e'); P.put(hx0 + 8, hy0 + 1, 'k'); P.line(hx0 + 3, hy0 + 3, hx0 + 8, hy0 + 3, 1, 'm'); P.put(hx0 + 5, hy0 + 2, 't'); P.put(hx0 + 7, hy0 + 2, 't')
+    ang = 85 if wind else 20 - st * 15
+    ex, ey = P.limb(x + 4 + lean, y - 24, ang, 6, 3, 'f'); fx, fy = P.limb(ex, ey, ang + 35, 5, 3, 'f')
+    for k in range(3): P.put(fx + 1 + (k if wind else 0), fy + k - 1, 'c')
+
+def draw_lizardman3(P, anim, i, n):
+    """a lizardman warrior: scaled hide, a crest, a long tail, a round shield and a curved blade"""
+    x, y = P.w // 2 - 2, P.h - 1; st = S(i / n * 2 * math.pi) if anim == 'walk' else 0; air = anim == 'jump'
+    P.poly([(x - 4, y - 14), (x - 11, y - 6 + st), (x - 14, y - 4 + st), (x - 12, y - 7 + st), (x - 5, y - 10)], 's')
+    for d, mat, sg in ((-1, 'd', 1), (1, 's', -1)):
+        a1 = (40 + d * 10) if air else (sg * st * 25 + 12)
+        kx, ky = P.limb(x + d * 2.5, y - 13, a1, 6, 3, mat); ax, ay = P.limb(kx, ky, (-50 if air else sg * st * 10 - 25), 5, 3, mat); P.rect(ax - 1, (ay - 1) if air else (y - 1), 4, 1, 'c')
+    sx, sy = P.limb(x - 3, y - 24, -20, 6, 2, 'd'); P.ell(sx - 1, sy, 4, 4.5, 'h'); P.ell(sx - 1, sy, 1.3, 1.3, 'g')
+    P.poly([(x - 5, y - 26), (x + 4, y - 26), (x + 5, y - 20), (x + 3, y - 12), (x - 4, y - 12), (x - 5, y - 18)], 's')
+    P.poly([(x, y - 25), (x + 4, y - 25), (x + 4, y - 14), (x, y - 14)], 'b')
+    for k in range(3): P.line(x + 1, y - 22 + k * 3, x + 3, y - 22 + k * 3, 1, 'd')
+    P.rect(x - 5, y - 15, 10, 1, 'h')
+    hx0, hy0 = x + 3, y - 28
+    P.ell(hx0, hy0, 3.5, 3, 's'); P.poly([(hx0 + 2, hy0 - 1), (hx0 + 9, hy0), (hx0 + 9, hy0 + 2), (hx0 + 2, hy0 + 2)], 's')
+    for k in range(3): P.put(hx0 - 3 + k * 2, hy0 - 4 + (k % 2), 'r')
+    P.put(hx0 + 2, hy0 - 1, 'e'); P.line(hx0 + 3, hy0 + 1, hx0 + 8, hy0 + 1, 1, 'm')
+    ex, ey = P.limb(x + 4, y - 24, 45 - st * 10, 6, 2, 's', 's', 2)
+    P.line(ex, ey, ex + 2, ey - 10, 1, 'w'); P.line(ex + 2, ey - 10, ex + 4, ey - 12, 1, 'w'); P.rect(ex - 2, ey, 4, 1, 'g')
+
+def draw_medusa3(P, anim, i, n):
+    """a medusa head: a woman's face with burning eyes, a crown of hissing snakes, each with a head"""
+    cx, cy = P.w // 2, P.h - 6; ph = i / n * 2 * math.pi
+    for k in range(-3, 4):
+        base = (cx + k * 1.6, cy - 8)
+        pts = [base]
+        for j in range(1, 5): pts.append((cx + k * (1.6 + j * 0.9) + S(ph + j * 1.1 + k) * 1.4, cy - 8 - j * 1.8 + abs(k) * 0.5 * j / 4))
+        mat = 's' if k % 2 else 'S'
+        for a_, b_ in zip(pts, pts[1:]): P.line(a_[0], a_[1], b_[0], b_[1], 2, mat)
+        hx0, hy0 = pts[-1]; d = 1 if k >= 0 else -1
+        P.ell(hx0 + d * 0.5, hy0, 1.6, 1.3, mat); P.put(hx0 + d * 1.5, hy0, 'r'); P.put(hx0 + d * 2.5, hy0 + 1, 'q')
+    P.ell(cx, cy - 4, 5.5, 5.5, 'f')
+    P.poly([(cx - 5, cy - 7), (cx - 6, cy + 1), (cx - 4, cy - 3)], 'S'); P.poly([(cx + 5, cy - 7), (cx + 6, cy + 1), (cx + 4, cy - 3)], 'S')
+    for d in (-1, 1): P.rect(cx + d * 2 - (1 if d < 0 else 0), cy - 5, 2, 1, 'r'); P.put(cx + d * 2, cy - 6, 'k')
+    P.put(cx, cy - 3, 'n'); P.rect(cx - 2, cy - 1, 4, 1, 'm'); P.put(cx - 1, cy, 'w'); P.put(cx + 1, cy, 'w')
+    P.rect(cx - 2, cy + 1, 4, 2, 'f')
+
+def draw_slime3(P, anim, i, n):
+    """a slime: a translucent wobbling blob with a highlight, eyes and a little mouth; it squashes and stretches"""
+    x, y = P.w // 2, P.h - 1
+    sq = [-0.35, 0.3, 0.1][min(i, 2)] if anim == 'jump' else S(i / n * 2 * math.pi) * 0.12
+    rx, ry = 7.5 * (1 + sq * 0.6), 5 * (1 - sq * 0.8)
+    P.ell(x - 0.5, y - ry, rx, ry, 'b'); P.ell(x - 0.5, y - ry + 1, rx - 2, ry - 2, 'i')
+    P.ell(x + 1, y - ry - 1, 1.6, 1.6, 'c')
+    P.put(x - 4, y - ry * 1.6, 'h'); P.put(x - 3, y - ry * 1.7, 'h'); P.put(x - 5, y - ry * 1.3, 'h')
+    P.put(x + 1, y - ry * 1.2, 'e'); P.put(x + 4, y - ry * 1.2, 'e'); P.rect(x + 2, y - ry * 0.7, 2, 1, 'm')
+    P.rect(x - rx + 1, y - 1, rx * 2 - 1, 1, 'r')
+
+def draw_frogman3(P, anim, i, n):
+    """a frogman: a squat humanoid frog standing on bent legs, big eyes on top, a wide mouth; its tongue lashes out"""
+    x, y = P.w // 2 - 2, P.h - 1; air = anim == 'jump'; tongue = anim == 'attack'
+    sq = 0 if air else (i % 2)
+    for d, mat in ((-1, 'd'), (1, 's')):
+        if air:
+            kx, ky = P.limb(x + d * 3, y - 9, d * 30, 5, 3, mat); P.limb(kx, ky, d * 20 + 10, 5, 2, mat, 'y', 3)
+        else:
+            P.ell(x + d * 4, y - 5, 3, 2.5, mat)
+            P.line(x + d * 4, y - 3, x + d * 5, y - 1, 2, mat); P.rect(x + d * 5 - 1, y - 1, 4, 1, 'y')
+    P.ell(x, y - 9 + sq, 6, 6.5, 's')
+    P.ell(x + 1, y - 7 + sq, 4, 4.5, 'b')
+    P.limb(x - 4, y - 12 + sq, -20, 5, 2, 'd', 'y', 2)
+    for d in (-1, 1): P.ell(x + 1 + d * 3, y - 16 + sq, 2.4, 2.4, 's'); P.ell(x + 1 + d * 3, y - 16.5 + sq, 1.3, 1.3, 'e'); P.put(x + 1 + d * 3, y - 16 + sq, 'k')
+    P.line(x - 1, y - 12 + sq, x + 6, y - 12 + sq, 1, 'm')
+    for k in range(3): P.put(x - 3 + k * 2, y - 9 + sq + (k % 2), 'd')
+    if tongue:
+        L = [3, 9, 6][min(i, 2)]
+        P.line(x + 6, y - 12 + sq, x + 6 + L, y - 12 + sq, 2, 'q'); P.ell(x + 6 + L, y - 12 + sq, 1.3, 1.3, 'q')
+    else: P.limb(x + 5, y - 11 + sq, 40, 4, 2, 's', 'y', 2)
+
 SHEETS = {
     # kind: (w, h, materials, {anim: frames})
     'knight': (28, 38, ARMOR('#8a90a8', '#5a6078', '#d8b060', '#3a5ac8'), dict(idle=4, walk=6, attack=4), draw_knight('knight')),
@@ -438,21 +686,24 @@ SHEETS = {
     'magmagolem': (36, 42, {'r': '#5a3228', 'a': '#4e2c24', 'd': '#3a1e18', 'c': ('#ff9a2a', 'glow'), 'e': ('#ffe86a', 'glow')}, dict(walk=6, attack=4), draw_golem),
     'goldgolem': (36, 42, {'r': '#d0a030', 'a': '#c08e26', 'd': '#9a6e1c', 'c': ('#fff6c0', 'glow'), 'e': ('#7af0ff', 'glow')}, dict(walk=6, attack=4), draw_golem),
     'bigbat': (36, 22, draw_bat_mats(), dict(idle=6), draw_bat),
-    'book': (20, 16, {'c': '#7a1a1a', 'p': '#f0e4c4', 'l': '#8a7a6a', 'g': ('#ffd84a', 'glow'), 'e': ('#ff5a3a', 'glow')}, dict(idle=4), draw_book),
-    'medusa': (18, 20, {'s': '#3a8a3a', 'f': '#c8b060', 'r': ('#ff2a2a', 'glow'), 'm': '#6a3a20', 'w': '#f0f0e0', 'e': ('#ffe85a', 'glow')}, dict(idle=4), draw_medusa),
-    'gargoyle': (30, 22, {'w': '#5a5a66', 'b': '#3a3a44', 's': '#7a7a88', 'd': '#5a5a66', 'k': '#3a3a44', 'h': '#c8c8d0', 'e': ('#ff6a2a', 'glow'), 't': '#e8e8e8'}, dict(idle=4, attack=2), draw_gargoyle),
-    'homunculus': (16, 30, {'s': '#d8a8a0', 'd': '#a87070', 'm': '#6a2a2a', 'e': ('#ffe85a', 'glow')}, dict(walk=4), draw_homunculus),
-    'harpy': (30, 22, {'w': '#c89a6a', 'b': '#8a6a3a', 'k': '#f0d0b0', 'r': '#6a2a1a', 'y': '#d8b040', 'e': '#1a1a1a'}, dict(idle=4, attack=2), draw_harpy),
-    'plant': (24, 30, {'l': '#3a8a3a', 'g': '#2a6a2a', 'p': '#c82a5a', 'q': '#e85a8a', 'm': '#3a0a14', 't': '#f0f0e0', 'e': '#1a0a0a'}, dict(idle=4, attack=3), draw_plant),
-    'werewolf': (24, 32, {'f': '#7a5432', 'd': '#5a3a20', 'b': '#c8a070', 'c': '#3a2a1a', 'e': ('#ffe85a', 'glow'), 't': '#f0f0f0'}, dict(walk=6, attack=2), draw_werewolf),
-    'owl': (24, 20, {'w': '#7a5a3a', 'b': '#4a341e', 'c': '#e8c890', 'e': ('#ffd84a', 'glow'), 'k': '#c87a2a'}, dict(idle=4, attack=2), draw_owl),
+    'book': (28, 20, {'c': '#6a1420', 'k': '#3a0a10', 'p': '#f0e4c4', 'l': '#9a8a6a', 'g': ('#ffd84a', 'glow'), 'r': ('#ff6a2a', 'glow')}, dict(idle=6), draw_book3),
+    'medusa': (26, 26, {'s': '#4a9a3a', 'S': '#2e7a2a', 'f': '#d8c088', 'r': ('#ff3a2a', 'glow'), 'q': '#e83a5a', 'k': '#3a2a10', 'n': '#b89860', 'm': '#6a2a20', 'w': '#f0f0e0'}, dict(idle=6), draw_medusa3),
+    'gargoyle': (38, 28, {'w': '#6a6a78', 'b': '#3e3e4a', 's': '#8a8a98', 'd': '#5e5e6c', 'l': '#a8a8b4', 'h': '#d0d0d8', 'e': ('#ff6a2a', 'glow'), 't': '#f0f0f0'}, dict(idle=6, attack=2), draw_gargoyle3),
+    'homunculus': (20, 28, {'s': '#e0b0a8', 'd': '#b07878', 'v': '#9a5a8a', 'm': '#5a1a1a', 't': '#f8f0e0', 'g': '#5ad86a', 'e': ('#ffe85a', 'glow')}, dict(walk=6), draw_homunculus3),
+    'harpy': (36, 28, {'w': '#c8945a', 'b': '#7a5430', 'k': '#f0d0b0', 'v': '#a87040', 'r': '#7a2a18', 'y': '#e0b040', 'e': '#1a1a1a', 'm': '#a83a3a'}, dict(idle=6, attack=2), draw_harpy3),
+    'plant': (28, 34, {'l': '#3a8a3a', 'g': '#2e6e2a', 'h': '#c8e070', 'p': '#c82a5a', 'q': '#f088a8', 'm': '#3a0a14', 't': '#f8f4e8', 'e': ('#ffe85a', 'glow')}, dict(idle=4, attack=3), draw_plant3),
+    'werewolf': (32, 36, {'f': '#7a5432', 'd': '#553820', 'b': '#c8a070', 'c': '#e8e0d0', 'k': '#1a0a0a', 'm': '#3a0a0a', 't': '#f8f8f0', 'e': ('#ffd84a', 'glow')}, dict(walk=6, attack=2), draw_werewolf3),
+    'owl': (34, 26, {'w': '#7a5a3a', 'b': '#4a341e', 'c': '#e8d0a0', 'f': '#c8a878', 'e': ('#ffd84a', 'glow'), 'k': '#1a0a00', 'y': '#e89a2a'}, dict(idle=6, attack=2), draw_owl3),
     'angel': (28, 32, {'w': '#f4f4ff', 'b': '#b8b8d8', 'r': '#e0d8ec', 'g': ('#ffd84a', 'glow'), 'k': '#f0d8c8', 'h': '#e8c860', 'e': '#3a3a8a', 'o': ('#fff8b0', 'glow')}, dict(idle=4, attack=3), draw_angel),
-    'lizardman': (26, 32, {'s': '#3a7a4a', 'd': '#2a5a34', 'b': '#c8d890', 'c': '#e8e0c0', 'r': '#c83a2a', 'w': '#d8dce8', 'h': '#8a6a3a', 'e': ('#ffe85a', 'glow')}, dict(walk=4), draw_lizardman),
-    'jelly': (18, 20, {'b': ('#a8a0ff', ''), 'c': ('#e8e4ff', 'glow'), 'r': '#7a70d8', 't': ('#ffe85a', 'glow')}, dict(idle=4), draw_jelly),
+    'lizardman': (32, 34, {'s': '#3a7a4a', 'd': '#285a34', 'b': '#c8d890', 'c': '#e8e0c0', 'r': '#d84a2a', 'w': '#e0e4f0', 'h': '#8a6a3a', 'g': '#d8b040', 'm': '#1a2a1a', 'e': ('#ffe85a', 'glow')}, dict(walk=6, jump=1), draw_lizardman3),
+    'jelly': (22, 28, {'b': ('#9a90ff', 'a70'), 'i': ('#c8c0ff', 'a45'), 'g': ('#fff6a0', 'glow'), 'r': ('#7a70e0', 'a85'), 't': ('#b8b0ff', 'a80 nool'), 'z': ('#ffffa0', 'glow'), 'h': ('#ffffff', 'glow')}, dict(idle=6), draw_jelly3),
     'mimic': (24, 26, {'w': '#8a5a2a', 'g': '#e8c050', 'k': '#3a2410', 'm': '#4a0a14', 't': '#f8f4e8', 'q': '#e85a7a', 'e': ('#ffe85a', 'glow')}, dict(closed=1, idle=2, attack=4), draw_mimic),
-    'frogman': (20, 18, {'s': '#4a8a3a', 'd': '#2e6a28', 'b': '#e8d84a', 'm': '#2a1a10', 'e': ('#ffe85a', 'glow')}, dict(idle=2, jump=1), draw_frogman),
+    'frogman': (28, 24, {'s': '#4a8a3a', 'd': '#2e6a28', 'b': '#e0d070', 'y': '#c8b040', 'm': '#1a1008', 'q': '#e85a7a', 'k': '#1a1a1a', 'e': ('#ffe85a', 'glow')}, dict(idle=2, jump=1, attack=3), draw_frogman3),
     'skullpile': (18, 34, {'b': '#e8e0cc', 'k': '#2a1a14', 'e': ('#ff6a2a', 'glow'), 'o': ('#ffb040', 'glow'), 'd': '#6a5a4a'}, dict(idle=2, attack=2), draw_skullpile),
     'wraith': (22, 28, {'c': '#3a2a4a', 'h': '#2a1a3a', 'k': '#05030a', 'e': ('#b87aff', 'glow'), 's': '#8a8a9a', 'w': '#d8d8e8'}, dict(idle=4), draw_wraith),
+    'imp': (24, 26, {'s': '#c8302a', 'd': '#8a1a18', 'l': '#e86a4a', 'w': '#5a1010', 'b': '#3a0808', 'h': '#e8d8b0', 'k': '#2a0a0a', 'm': '#2a0a0a', 't': '#f0f0f0', 'e': ('#ffe85a', 'glow'), 'o': ('#ff9a2a', 'glow'), 'y': ('#fff0a0', 'glow')}, dict(idle=4, attack=3), draw_imp3),
+    'bat': (28, 16, {'w': '#4a2a64', 'b': '#2a1440', 'f': '#3a2050', 'e': ('#ff4a3a', 'glow'), 't': ('#f0f0f0', 'glow')}, dict(idle=6, hang=1), draw_bat3),
+    'slime': (20, 16, {'b': ('#5ad84a', 'a80'), 'i': ('#9aff7a', 'a60'), 'c': ('#d8ffb0', 'glow'), 'h': ('#ffffff', 'glow'), 'e': '#0a2a0a', 'm': '#0a2a0a', 'r': ('#2a8a2a', 'a90')}, dict(idle=4, jump=3), draw_slime3),
     'demon': (30, 36, {'s': '#9a2020', 'd': '#6a1414', 'b': '#c84a2a', 'w': '#5a0a10', 'h': '#e8d8b0', 'k': '#2a0a0a', 'e': ('#ffe85a', 'glow'), 't': '#f0f0f0'}, dict(walk=6, attack=2), draw_demon),
 }
 

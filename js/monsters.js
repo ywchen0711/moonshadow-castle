@@ -29,7 +29,7 @@ export const ENEMIES2 = {
   frostwolf: { zh: '霜狼', en: 'Frost Wolf', hp: 60, atk: 18, def: 3, exp: 28, w: 18, h: 16, ai: 'charger', art: 'beast', col: ['#d8e8f0', '#8aa8c0'], elem: 'cold', res: { cold: 0.5 }, drops: { heart: 0.3 } },
   mimic: { zh: '寶箱怪', en: 'Mimic', hp: 80, atk: 22, def: 6, exp: 40, w: 18, h: 16, ai: 'mimic', art: 'chest', col: ['#8a5a2a', '#ffd84a'], drops: { gold: 1, heart: 0.2 } },
   goldgolem: { zh: '黃金傀儡', en: 'Gold Golem', hp: 110, atk: 22, def: 8, exp: 44, w: 22, h: 34, ai: 'walker', heavy: true, art: 'golem', col: ['#a8842a', '#ffe85a'], drops: { gold: 1 } },
-  frogman: { zh: '蛙人', en: 'Frogman', hp: 46, atk: 16, def: 2, exp: 22, w: 16, h: 16, ai: 'jumper', art: 'frog', col: ['#4a8a3a', '#e8d84a'], elem: 'pois', drops: { heart: 0.4 } },
+  frogman: { zh: '蛙人', en: 'Frogman', hp: 46, atk: 16, def: 2, exp: 22, w: 16, h: 20, ai: 'jumper', art: 'frog', col: ['#4a8a3a', '#e8d84a'], elem: 'pois', drops: { heart: 0.4 } },
   skullpile: { zh: '骷髏塔', en: 'Bone Pillar', hp: 70, atk: 18, def: 4, exp: 30, w: 16, h: 32, ai: 'turret', proj: 'fire', art: 'skullpile', col: ['#e8e0cc', '#a89c84'], undead: true, heavy: true, drops: { gold: 0.5 } },
   wraith: { zh: '怨靈', en: 'Wraith', hp: 50, atk: 20, def: 2, exp: 32, w: 16, h: 24, fly: true, phase: true, ai: 'floater', art: 'wraith', col: ['#3a2a4a', '#8a4ad8'], undead: true, res: { phys: 0.4 }, drops: { heart: 0.4 } },
   demon: { zh: '惡魔', en: 'Demon', hp: 90, atk: 24, def: 5, exp: 44, w: 18, h: 32, ai: 'charger', art: 'demon', col: ['#8a1a1a', '#ff8a2a'], elem: 'fire', res: { fire: 0.5 }, drops: { gold: 0.6 } },

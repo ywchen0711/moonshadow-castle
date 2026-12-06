@@ -27,7 +27,7 @@ for (const [name, vp] of [['desktop', { width: 1152, height: 672, deviceScaleFac
   await new Promise((r) => setTimeout(r, 1500));
   const res = await p.evaluate(async () => {
     const m = window.__msc; m.startNew(); document.querySelector('#dialog').classList.add('hidden'); m.begin(); window.__freeze = true;
-    const { ROOMS, AREAS } = await import('./js/data.js?v=3'); const R = await import('./js/render.js?v=9');
+    const { ROOMS, AREAS } = await import('./js/data.js?v=4'); const R = await import('./js/render.js?v=10');
     const cv = document.querySelector('#cv'), c = cv.getContext('2d'), scale = cv.width / R.VW, S = m.S;
     const leaks = new Set(), state = new Set(), shots = []; let rooms = 0;
     const rnd0 = Math.random;

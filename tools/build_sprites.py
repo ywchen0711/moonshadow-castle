@@ -168,8 +168,6 @@ EB = 'emceeflesher-bestiary'
 MAGMA = ['#120604', '#2e140c', '#5a2414', '#b8461a', '#ffb040', '#fff0a0']
 GOLD = ['#1a1004', '#4a3410', '#8a6a1a', '#d8b040', '#fff0a0']
 MONSTERS = {
-    'm_bat': dict(float=True, col=[R(('hue', 272, 1.3, 0.0), s=0.05)], anims={
-        'idle': A(CT + 'rat-bat/rat-and-bat.png', 32, 32, 10, 16, row=5), 'death': A(CT + 'rat-bat/rat-and-bat.png', 32, 32, 10, 14, row=9, loop=False)}),
     'm_zombie': dict(left=True, col=[R(('hue', 92, 0.55, -0.02), s=0.05, l=(0.12, 1.0))], anims={
         'walk': A(EB + '/shambler-short.png', 32, 32, 4, 6)}),
     'm_skeleton': dict(col=[], anims={
@@ -192,12 +190,6 @@ MONSTERS = {
         'idle': A(EB + '/eyewasp.png', 36, 36, 4, 14)}),
     'm_spider': dict(col=[], anims={
         'walk': A('gothicvania-swamp/spider-strip.png', 32, 21, 4, 12)}),
-    'm_slime': dict(col=[], anims={
-        'idle': A(CT + 'slime/slime.png', 32, 32, 10, 10, row=0), 'walk': A(CT + 'slime/slime.png', 32, 32, 10, 12, row=1),
-        'jump': A(CT + 'slime/slime.png', 32, 32, 10, 14, row=2, loop=False), 'death': A(CT + 'slime/slime.png', 32, 32, 10, 16, row=4, loop=False)}),
-    'm_imp': dict(float=True, col=[], anims={
-        'idle': A('umz-red-demons/demon-2-sheet.png', 41, 30, 6, 10, step=(247 / 6, 181 / 6), frames=[(r, 1) for r in range(6)]),
-        'attack': A('umz-red-demons/demon-2-sheet.png', 41, 30, 5, 12, step=(247 / 6, 181 / 6), frames=[(r, 3) for r in range(5)], loop=False, hit=2)}),
     'm_frostwolf': dict(col=[R(('ramp', ['#0e1420', '#3a4a64', '#7a90b0', '#bcd4ec', '#f4faff'], 0.7))], anims={
         'walk': A(f'{GP}/wolf/run.png', 56, 32, 4, 10)}),
     'm_merman': dict(left=True, col=[R(('hue', 184, 1.0, 0.02), h=(60, 170), s=0.08)], anims={
@@ -207,14 +199,14 @@ SPRITES.update(MONSTERS)
 
 # ---- the hand-drawn monsters (tools/draw_monsters.py): their sheets, frame sizes and animations come from there
 import draw_monsters as DM
-FLYERS = {'bigbat', 'book', 'medusa', 'gargoyle', 'harpy', 'owl', 'angel', 'jelly', 'wraith'}
-HIT = {'knight': 2, 'axeknight': 2, 'iceknight': 2, 'gladiator': 1, 'clockman': 2, 'magmagolem': 2, 'goldgolem': 2, 'plant': 1, 'angel': 2, 'skullpile': 1, 'werewolf': 1, 'demon': 1, 'mimic': 2}
-FPS = {'idle': 6, 'walk': 9, 'attack': 9, 'closed': 1, 'jump': 1}
+FLYERS = {'bat', 'imp', 'bigbat', 'book', 'medusa', 'gargoyle', 'harpy', 'owl', 'angel', 'jelly', 'wraith'}
+HIT = {'frogman': 1, 'imp': 2, 'knight': 2, 'axeknight': 2, 'iceknight': 2, 'gladiator': 1, 'clockman': 2, 'magmagolem': 2, 'goldgolem': 2, 'plant': 1, 'angel': 2, 'skullpile': 1, 'werewolf': 1, 'demon': 1, 'mimic': 2}
+FPS = {'idle': 7, 'walk': 9, 'attack': 9, 'closed': 1, 'jump': 1, 'hang': 1}
 for kind, (w, h, mats, anims, fn) in DM.SHEETS.items():
     A_ = {}
     for r, (name, n) in enumerate(anims.items()):
-        fps = FPS.get(name, 8) * (2 if kind in ('bigbat', 'book', 'gargoyle', 'harpy', 'owl') and name == 'idle' else 1)
-        A_[name] = A(f'handdrawn/{kind}.png', w, h, n, fps, row=r, loop=name not in ('attack', 'jump', 'closed'), hit=HIT.get(kind) if name == 'attack' else None)
+        fps = FPS.get(name, 8) * (2 if kind in ('bat', 'bigbat', 'book', 'gargoyle', 'harpy', 'owl', 'imp') and name == 'idle' else 1)
+        A_[name] = A(f'handdrawn/{kind}.png', w, h, n, fps, row=r, loop=name not in ('attack', 'jump', 'closed', 'hang'), hit=HIT.get(kind) if name == 'attack' else None)
     SPRITES['m_' + kind] = dict(float=kind in FLYERS, col=[], anims=A_)
 FACE_LEFT = {k for k, s in SPRITES.items() if s.get('left')}
 

@@ -1,12 +1,12 @@
 // Moonshadow Castle: the loop, input (keyboard + touch), screens, dialogs, menus, shop, saving.
-import { AREAS, ITEMS, RELICS, SHOP, ROOM, ROOMS, BOSSES, ENEMIES, ROOM_GEAR } from './data.js?v=3';
-import * as G from './game.js?v=8';
+import { AREAS, ITEMS, RELICS, SHOP, ROOM, ROOMS, BOSSES, ENEMIES, ROOM_GEAR } from './data.js?v=4';
+import * as G from './game.js?v=9';
 import * as I from './items.js?v=3';
 import { DROPS } from './drops.js?v=1';
-import { render, drawIcon, drawMap, drawSprite, VW, VH } from './render.js?v=9';
+import { render, drawIcon, drawMap, drawSprite, VW, VH } from './render.js?v=10';
 import { t, L, STORY, getLang, setLang } from './i18n.js?v=7';
 import * as A from './audio.js?v=2';
-import { loadSprites } from './sprites.js?v=3';
+import { loadSprites } from './sprites.js?v=4';
 import { CREDIT_ART, CREDIT_MON, HANDDRAWN } from './credits.js?v=3';
 G.setLangFn(getLang);
 

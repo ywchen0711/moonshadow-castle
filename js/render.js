@@ -1,11 +1,11 @@
 // All drawing: procedural gothic pixel art for rooms, the hero, enemies, bosses, effects and the HUD.
 // The canvas is scaled so that one unit = one game pixel; positions are rounded to whole pixels.
-import { TILE, CW, CH, AREAS, ITEMS, BOSSES, RELICS, ROOMS, ENEMIES, ROOM_GEAR } from './data.js?v=3';
+import { TILE, CW, CH, AREAS, ITEMS, BOSSES, RELICS, ROOMS, ENEMIES, ROOM_GEAR } from './data.js?v=4';
 import { T } from './world.js?v=3';
-import { stats, expToNext, getRoom, subCost } from './game.js?v=8';
+import { stats, expToNext, getRoom, subCost } from './game.js?v=9';
 import { L, t, getLang } from './i18n.js?v=7';
 import * as I from './items.js?v=3';
-import { hasSprite, drawFrame, animOf, frameIndex, SPRITES } from './sprites.js?v=3';
+import { hasSprite, drawFrame, animOf, frameIndex, SPRITES } from './sprites.js?v=4';
 
 export const VW = CW * TILE, VH = CH * TILE;
 let ctx = null;
@@ -487,7 +487,7 @@ function spriteMonster(S, e, B, tm) {
     drawMonsterFrame(e, key, name, i); if (k < 1) ctx.restore(); return;
   }
   if (e.st === 'hang' && e.kind === 'spider') { ctx.strokeStyle = '#d8d8e8aa'; ctx.beginPath(); ctx.moveTo(0, -12); ctx.lineTo(0, -60); ctx.stroke(); }
-  if (e.kind === 'bat' && e.st === 'hang') { ctx.save(); ctx.scale(1, -1); ctx.translate(0, e.h + 2); drawMonsterFrame(e, key, name, 3); ctx.restore(); return; }
+  if (e.kind === 'frogman' && e.onG && A && Math.abs(S.p.x + S.p.w / 2 - (e.x + e.w / 2)) < 48) { name = 'attack'; i = Math.floor(tm * 7) % A.n; }   // the tongue lashes at a hero in reach
   drawMonsterFrame(e, key, name, i);
 }
 function drawMonsterFrame(e, key, name, i) {

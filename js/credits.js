@@ -19,13 +19,10 @@ export const CREDIT_ART = [
 export const CREDIT_MON = [
   ['殭屍 Zombie · 擲骨骷髏 Bone Thrower · 浮游魔眼 Floating Eye · 魚人 Merman', 'Dark Fantasy Platformer Bestiary', 'Emcee Flesher; from Luis Zuno (ansimuz), Stephen "Redshrike" Challener, Evert and Puffalotti', 'CC-BY 4.0', 'https://opengameart.org/content/dark-fantasy-platformer-bestiary'],
   ['骷髏兵 Skeleton · 骷髏礦工 Skeleton Miner', 'Animated Skeleton', 'Calciumtrice', 'CC-BY 3.0', 'https://opengameart.org/content/animated-skeleton'],
-  ['蝙蝠 Bat', 'Animated Rat and Bat', 'Calciumtrice', 'CC-BY 3.0', 'https://opengameart.org/content/animated-rat-and-bat'],
-  ['黏液怪 Slime', 'Animated Slime', 'Calciumtrice', 'CC-BY 3.0', 'https://opengameart.org/content/animated-slime'],
-  ['小惡魔 Imp', 'Red Demons (Classic Hero edit)', 'Umz, from Classic Hero by GrafxKid', 'CC0', 'https://opengameart.org/content/red-demons-animated-classic-hero-edit'],
   ['幽靈 Ghost · 幽靈貴婦 Phantom Lady · 冰靈 Frost Spirit', 'Sideview Fantasy (ghost)', 'Luis Zuno (@ansimuz)', 'CC0', 'https://opengameart.org/content/sideview-fantasy-patreon-collection'],
   ['巨蛛 Giant Spider', 'Gothicvania Swamp (spider)', 'Luis Zuno (@ansimuz)', 'CC0', 'https://opengameart.org/content/gotthicvania-swamp'],
   ['骷髏祭司 Skeleton Priest', 'Gothicvania Church (skeleton wizard)', 'Luis Zuno (@ansimuz)', 'CC0', 'https://opengameart.org/content/gothicvania-church-pack'],
   ['霜狼 Frost Wolf', "Gothicvania Patreon's Collection (wolf)", 'Luis Zuno (@ansimuz)', 'CC0', 'https://opengameart.org/content/gothicvania-patreons-collection'],
 ];
-// the 24 monsters no open sprite fitted, drawn for this game (tools/draw_monsters.py, assets/art/handdrawn)
-export const HANDDRAWN = ['書 Book', '鎧甲騎士 Armor Knight', '梅杜莎頭 Medusa Head', '石像鬼 Gargoyle', '人造人 Homunculus', '斧騎士 Axe Armor', '鳥身女妖 Harpy', '食人花 Man-eating Plant', '狼人 Werewolf', '夜梟 Night Owl', '發條兵 Clockwork Soldier', '墮天使 Fallen Angel', '角鬥士 Gladiator', '蜥蜴人 Lizardman', '電水母 Shock Jelly', '冰霜騎士 Frost Knight', '寶箱怪 Mimic', '蛙人 Frogman', '骷髏塔 Bone Pillar', '怨靈 Wraith', '惡魔 Demon', '熔岩傀儡 Magma Golem', '黃金傀儡 Gold Golem', '吸血大蝙蝠 Vampire Bat'];
+// the 27 monsters no open sprite fitted, drawn for this game (tools/draw_monsters.py, assets/art/handdrawn)
+export const HANDDRAWN = ['書 Book', '鎧甲騎士 Armor Knight', '梅杜莎頭 Medusa Head', '石像鬼 Gargoyle', '人造人 Homunculus', '斧騎士 Axe Armor', '鳥身女妖 Harpy', '食人花 Man-eating Plant', '狼人 Werewolf', '夜梟 Night Owl', '發條兵 Clockwork Soldier', '墮天使 Fallen Angel', '角鬥士 Gladiator', '蜥蜴人 Lizardman', '電水母 Shock Jelly', '冰霜騎士 Frost Knight', '寶箱怪 Mimic', '蛙人 Frogman', '骷髏塔 Bone Pillar', '怨靈 Wraith', '惡魔 Demon', '熔岩傀儡 Magma Golem', '黃金傀儡 Gold Golem', '吸血大蝙蝠 Vampire Bat', '小惡魔 Imp', '蝙蝠 Bat', '黏液怪 Slime'];

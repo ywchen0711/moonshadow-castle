@@ -1,7 +1,7 @@
 # Art credits
 
-The bosses of *Moonshadow Castle* (月影城) and 15 of its 39 regular monsters are drawn with the open-licence pixel art
-below. The other 24 monsters are pixel art drawn for this game (`handdrawn/`, made by `tools/draw_monsters.py`, CC0),
+The bosses of *Moonshadow Castle* (月影城) and 12 of its 39 regular monsters are drawn with the open-licence pixel art
+below. The other 27 monsters are pixel art drawn for this game (`handdrawn/`, made by `tools/draw_monsters.py`, CC0),
 in the style of these packs: 4-tone shading, a dark outline, posed frames. The castle, the hero, the items and the
 music are drawn and synthesized in code.
 
@@ -27,14 +27,11 @@ and trims them into `assets/sprites/` (one sheet per boss); the recolouring is a
 |---|---|---|---|---|
 | `emceeflesher-bestiary` | Dark Fantasy Platformer Bestiary, by Emcee Flesher, assembled from: the Gothicvania Swamp "swamp thing" by Luis Zuno (ansimuz, CC0); "bonio" by Stephen "Redshrike" Challener (CC-BY, <https://opengameart.org/content/1-hour-lpc-enemy>); the eye-wasp by Redshrike (OGA-BY / CC-BY, <https://opengameart.org/content/10-basic-rpg-enemies>), animated by Emcee Flesher; LPC Frogman by Redshrike, Evert and Puffalotti (CC-BY, <https://opengameart.org/content/lpc-frogman>) | CC-BY 4.0 | <https://opengameart.org/content/dark-fantasy-platformer-bestiary> | 殭屍 Zombie (shambler, recoloured sickly green), 擲骨骷髏 Bone Thrower (bonio, recoloured bone), 浮游魔眼 Floating Eye (eye-wasp), 魚人 Merman (frogman, recoloured teal) |
 | `calciumtrice-skeleton` | Animated Skeleton, by Calciumtrice | CC-BY 3.0 | <https://opengameart.org/content/animated-skeleton> | 骷髏兵 Skeleton; 骷髏礦工 Skeleton Miner (recoloured sepia) |
-| `calciumtrice-rat-bat` | Animated Rat and Bat, by Calciumtrice | CC-BY 3.0 | <https://opengameart.org/content/animated-rat-and-bat> | 蝙蝠 Bat (recoloured violet) |
-| `calciumtrice-slime` | Animated Slime, by Calciumtrice | CC-BY 3.0 | <https://opengameart.org/content/animated-slime> | 黏液怪 Slime |
 
 ### Regular monsters (CC0)
 
 | Pack (folder) | Author | Source | Used for |
 |---|---|---|---|
-| `umz-red-demons` | Umz, from Classic Hero by GrafxKid | <https://opengameart.org/content/red-demons-animated-classic-hero-edit> | 小惡魔 Imp |
 | `ansimuz-sideview-fantasy` (ghost, ghost with particles) | Luis Zuno (@ansimuz) | <https://opengameart.org/content/sideview-fantasy-patreon-collection> | 幽靈 Ghost (pale blue), 幽靈貴婦 Phantom Lady (as drawn), 冰靈 Frost Spirit (ice cyan) |
 | `gothicvania-swamp` (spider) | Luis Zuno (@ansimuz) | <https://opengameart.org/content/gotthicvania-swamp> | 巨蛛 Giant Spider |
 | `gothicvania-church` (skeleton wizard) | Luis Zuno (@ansimuz) | <https://opengameart.org/content/gothicvania-church-pack> | 骷髏祭司 Skeleton Priest |
@@ -45,10 +42,10 @@ and trims them into `assets/sprites/` (one sheet per boss); the recolouring is a
 `handdrawn/`: 書 Book, 鎧甲騎士 Armor Knight, 梅杜莎頭 Medusa Head, 石像鬼 Gargoyle, 人造人 Homunculus, 斧騎士 Axe Armor,
 鳥身女妖 Harpy, 食人花 Man-eating Plant, 狼人 Werewolf, 夜梟 Night Owl, 發條兵 Clockwork Soldier, 墮天使 Fallen Angel,
 角鬥士 Gladiator, 蜥蜴人 Lizardman, 電水母 Shock Jelly, 冰霜騎士 Frost Knight, 寶箱怪 Mimic, 蛙人 Frogman, 骷髏塔 Bone Pillar,
-怨靈 Wraith, 惡魔 Demon, 熔岩傀儡 Magma Golem, 黃金傀儡 Gold Golem, 吸血大蝙蝠 Vampire Bat. The open packs above were
+怨靈 Wraith, 惡魔 Demon, 熔岩傀儡 Magma Golem, 黃金傀儡 Gold Golem, 吸血大蝙蝠 Vampire Bat, 小惡魔 Imp, 蝙蝠 Bat, 黏液怪 Slime. The open packs above were
 the reference for style only; nothing was copied from them.
 
-Credit lines as the authors ask: Calciumtrice: "Animated Skeleton / Rat and Bat / Slime by Calciumtrice, usable under
+Credit lines as the authors ask: Calciumtrice: "Animated Skeleton / Minotaur by Calciumtrice, usable under
 Creative Commons Attribution 3.0 license"; Redshrike: credit Stephen "Redshrike" Challener with a link to OpenGameArt.org; "Attribute Stephen "Redshrike" Challener as graphic artist and William.Thompsonj as
 contributor" (LPC Spider); "Treant made by Tuomo Untinen"; "Animated Minotaur by Calciumtrice, usable under Creative
 Commons Attribution 3.0 license"; Ars Notoria: Balmer, based on Redshrike, link to OpenGameArt.org.

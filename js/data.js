@@ -2,7 +2,7 @@
 // The castle is a grid of map cells; one cell is one screen of 24 x 14 tiles of 16 px. The original hand-made
 // rooms are below; castle.js grows the expansion around them and builds the Reversed Castle.
 import { NEW_AREAS, buildCastle, reverseCastle, REV } from './castle.js?v=1';
-import { ENEMIES2, BOSSES2 } from './monsters.js?v=2';
+import { ENEMIES2, BOSSES2 } from './monsters.js?v=3';
 export const TILE = 16, CW = 24, CH = 14;
 export const SCREEN_W = CW * TILE, SCREEN_H = CH * TILE;
 

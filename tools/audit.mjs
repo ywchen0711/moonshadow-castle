@@ -1,8 +1,8 @@
 // Level audit with the real game physics: every stairwell and shaft climbed, every hole dropped through, every door
 // walked through both ways, and every place to stand checked for "standing here puts you in the next room".
-import { TILE, CW, CH, ROOMS, ROOM, AREAS, BOSSES } from '../js/data.js?v=3';
+import { TILE, CW, CH, ROOMS, ROOM, AREAS, BOSSES } from '../js/data.js?v=4';
 import { T, EXITS } from '../js/world.js?v=3';
-import * as G from '../js/game.js?v=8';
+import * as G from '../js/game.js?v=9';
 
 const DT = 1 / 60, bad = [], good = [];
 const blank = () => ({ left: 0, right: 0, up: 0, down: 0, jump: 0, attack: 0, sub: 0, dash: 0, bat: 0, mist: 0, pressed: {} });
